@@ -97,20 +97,15 @@ struct EQSection: View {
                 .controlSize(.small)
                 .disabled(!settings.eq.isEnabled)
                 .opacity(settings.eq.isEnabled ? 1 : 0.4)
-                .help("Compensate the EQ's average level change, so switching it "
-                      + "off does not also change loudness. "
-                      + (settings.loudnessMatch
-                         ? String(format: "Currently %+.1f dB.", matchDB) : "")
-                      + " Peak trim cannot do this: a curve of cuts has no peak "
-                      + "boost and still gets quieter.")
+                .help(Self.matchHelp(isOn: settings.loudnessMatch, db: matchDB))
 
             Toggle("Adapt. Q", isOn: $settings.eq.adaptiveQ)
                 .toggleStyle(.button)
                 .controlSize(.small)
                 .disabled(!settings.eq.isEnabled)
                 .opacity(settings.eq.isEnabled ? 1 : 0.4)
-                .help("Q widens as gain approaches zero. Off by default so imported "
-                      + "AutoEq and EQ Eight curves keep their exact Q values.")
+                .help("Q widens as gain approaches zero. AutoEq import switches it off, "
+                      + "since those curves need their exact Q values.")
 
             BandColorToggle()
                 .controlSize(.small)
@@ -263,6 +258,15 @@ struct EQSection: View {
     // MARK: - Trim
 
     /// Shown value: the derived one when auto is on, the manual one otherwise.
+    /// Shared with the EQ window so both explain Match the same way.
+    static func matchHelp(isOn: Bool, db: Double) -> String {
+        "Loudness match: offsets the EQ's average level change, so switching the "
+            + "EQ off compares how it sounds, not how loud it is. "
+            + (isOn ? String(format: "Now %+.1f dB. ", db) : "")
+            + "Unlike trim, which only stops boosts clipping, this also "
+            + "makes up for a curve of cuts sounding quieter."
+    }
+
     private var matchDB: Double {
         -EQCurveCache.averageGainDB(bands: settings.eq.bands,
                                     adaptiveQ: settings.eq.adaptiveQ,

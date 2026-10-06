@@ -129,6 +129,9 @@ enum AutoEqTransfer {
     /// it was. AutoEq's preamp is the curve's peak boost, which is what auto
     /// computes anyway, and switching auto off on every import meant switching
     /// it back on by hand every time. With auto off, the preamp applies as is.
+    ///
+    /// Switches Adapt. Q off: AutoEq's Q values are exact, and adaptive Q
+    /// would widen every low-gain filter away from what was optimised.
     /// Returns what to tell the user.
     @discardableResult
     static func apply(_ text: String, to settings: inout ChainSettings) -> String {
@@ -136,6 +139,7 @@ enum AutoEqTransfer {
             let imported = try AutoEqPreset.parse(text)
             settings.eq.bands = AutoEqPreset.bands(from: imported)
             settings.eq.isEnabled = true
+            settings.eq.adaptiveQ = false
             settings.inputTrimDB = Float(min(max(imported.preampDB,
                                                  Double(ChainSettings.trimRange.lowerBound)), 0))
             guard imported.warnings.isEmpty else {

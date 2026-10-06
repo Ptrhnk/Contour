@@ -160,13 +160,18 @@ struct EQWindowView: View {
                 .controlSize(.small)
                 .disabled(!settings.wrappedValue.eq.isEnabled)
                 .opacity(settings.wrappedValue.eq.isEnabled ? 1 : 0.4)
-                .help("Compensate the EQ's average level change, so switching it "
-                      + "off does not also change loudness.")
+                .help(EQSection.matchHelp(
+                    isOn: settings.wrappedValue.loudnessMatch,
+                    db: -EQCurveCache.averageGainDB(bands: settings.wrappedValue.eq.bands,
+                                                    adaptiveQ: settings.wrappedValue.eq.adaptiveQ,
+                                                    sampleRate: engine.eqSampleRate)))
             Toggle("Adapt. Q", isOn: settings.eq.adaptiveQ)
                 .toggleStyle(.button)
                 .controlSize(.small)
                 .disabled(!settings.wrappedValue.eq.isEnabled)
                 .opacity(settings.wrappedValue.eq.isEnabled ? 1 : 0.4)
+                .help("Q widens as gain approaches zero. AutoEq import switches it off, "
+                      + "since those curves need their exact Q values.")
             BandColorToggle()
                 .controlSize(.small)
 
