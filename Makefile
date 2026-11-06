@@ -9,6 +9,14 @@ BUILD_DIR    := build
 APP          := $(BUILD_DIR)/$(APP_NAME).app
 INSTALL_DIR  ?= /Applications
 
+## The macOS 27 SDK makes @State a macro, and Command Line Tools 27 ships no plugin
+## for it, so the build fails there. Uses the SDK's default if this one is gone.
+PINNED_SDK   ?= /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk
+ifneq ($(wildcard $(PINNED_SDK)),)
+SDKROOT      ?= $(PINNED_SDK)
+export SDKROOT
+endif
+
 .PHONY: all build bundle sign run install icon verify version release clean
 
 all: sign

@@ -35,17 +35,17 @@ Override with `make IDENTITY="..."` or `make CONFIG=debug`.
 
 **The macOS 27 SDK does not build this with Command Line Tools alone.** It makes
 `@State` a macro, and CLT 27 ships no `SwiftUIMacros` plugin: `plugin for module
-'SwiftUIMacros' not found`. The 26.5 SDK, installed alongside it, builds fine:
+'SwiftUIMacros' not found`. The Makefile therefore pins the 26 SDK when it is
+installed, and falls back to the default when it is not. Override with
+`make SDKROOT=...`.
+
+Running `swift` directly skips the Makefile, so it needs the same SDK. `swift test`
+also needs the testing macros pointed at. Without that a recompile fails on
+`TestingMacros`, and the run *after* that failure reports a pass from stale build
+state, so a green result without the flag proves nothing:
 
 ```
-export SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk
-```
-
-`swift test` also needs the testing macros pointed at, on either SDK. Without this
-a recompile fails on `TestingMacros`, and the run *after* that failure reports a
-pass from stale build state, so a green result without the flag proves nothing:
-
-```
+export SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk
 swift test -Xswiftc -plugin-path -Xswiftc \
   /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing
 ```
