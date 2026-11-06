@@ -49,6 +49,21 @@ private struct AutoEqSearchPanel: View {
             TextField("Search headphones", text: $query)
                 .textFieldStyle(.roundedBorder)
                 .focused($isSearchFocused)
+                .overlay(alignment: .trailing) {
+                    if !query.isEmpty {
+                        Button {
+                            query = ""
+                            isSearchFocused = true
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(.secondary)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.trailing, 5)
+                        .help("Clear the search")
+                    }
+                }
 
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
