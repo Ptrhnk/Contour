@@ -653,7 +653,9 @@ drag-and-drop.
 
 **Search:** the magnifying glass beside the import button, in both the popover
 and the window, finds a headphone in AutoEq's published curves and applies one
-through the same `AutoEqTransfer.apply` as a paste.
+through the same `AutoEqTransfer.apply` as a paste. The field is focused on opening
+and keeps the last search, under `autoEqSearchQuery` in `UserDefaults`, because the
+usual next step is trying another measurement of the same headphone.
 
 The source is the GitHub repo, not autoeq.app: `results/INDEX.md` lists 8,850
 measurements and each has a `ParametricEQ.txt` beside it. It is MIT licensed and

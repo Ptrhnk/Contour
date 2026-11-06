@@ -1,3 +1,4 @@
+import AppKit
 import ContourDSP
 import SwiftUI
 
@@ -35,7 +36,9 @@ private struct AutoEqSearchPanel: View {
     /// Enough to find anything by scrolling. Past this, typing is quicker.
     private static let maxShown = 50
 
-    @State private var query = ""
+    /// Kept between searches, because the usual next step after trying a curve
+    /// is trying another measurement of the same headphone.
+    @AppStorage("autoEqSearchQuery") private var query = ""
     @State private var download: Task<Void, Never>?
     @State private var downloadingID: AutoEqCatalog.Entry.ID?
     @State private var curveError: String?
@@ -60,10 +63,8 @@ private struct AutoEqSearchPanel: View {
         .padding(10)
         // Fixed, so the panel does not jump around as results come and go.
         .frame(width: 300, height: 320)
-        .onAppear {
-            isSearchFocused = true
-            library.prepare()
-        }
+        .background(WindowKeyReporter { isSearchFocused = true }.frame(width: 0, height: 0))
+        .onAppear { library.prepare() }
     }
 
     @ViewBuilder
@@ -137,6 +138,38 @@ private struct AutoEqSearchPanel: View {
                 curveError = error.localizedDescription
             }
             downloadingID = nil
+        }
+    }
+}
+
+/// Makes the panel's window key, then says so. Focus requested from `onAppear`
+/// does nothing in a popover: its window is not key yet, so the request is lost.
+private struct WindowKeyReporter: NSViewRepresentable {
+    var onKey: () -> Void
+
+    func makeNSView(context: Context) -> NSView { ReportingView(onKey: onKey) }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    private final class ReportingView: NSView {
+        private let onKey: () -> Void
+
+        init(onKey: @escaping () -> Void) {
+            self.onKey = onKey
+            super.init(frame: .zero)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard window != nil else { return }
+            // The next pass of the run loop, after the popover has shown itself.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, let window = self.window else { return }
+                window.makeKey()
+                self.onKey()
+            }
         }
     }
 }
