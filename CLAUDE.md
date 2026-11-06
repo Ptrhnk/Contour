@@ -33,6 +33,23 @@ make clean
 
 Override with `make IDENTITY="..."` or `make CONFIG=debug`.
 
+**The macOS 27 SDK does not build this with Command Line Tools alone.** It makes
+`@State` a macro, and CLT 27 ships no `SwiftUIMacros` plugin: `plugin for module
+'SwiftUIMacros' not found`. The 26.5 SDK, installed alongside it, builds fine:
+
+```
+export SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk
+```
+
+`swift test` also needs the testing macros pointed at, on either SDK. Without this
+a recompile fails on `TestingMacros`, and the run *after* that failure reports a
+pass from stale build state, so a green result without the flag proves nothing:
+
+```
+swift test -Xswiftc -plugin-path -Xswiftc \
+  /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing
+```
+
 SwiftPM emits a bare Mach-O. SwiftUI needs a real bundle structure
 (`Contents/MacOS`, `Contents/Info.plist`) — hence bundle assembly in the
 Makefile. This is not a workaround to be replaced with an Xcode project.
@@ -634,6 +651,27 @@ cached composite response.
 `HSC`, `LP`, `HP`, `NO`. Unknown types warn, do not fail the import. Paste and
 drag-and-drop.
 
+**Search:** the magnifying glass beside the import button, in both the popover
+and the window, finds a headphone in AutoEq's published curves and applies one
+through the same `AutoEqTransfer.apply` as a paste.
+
+The source is the GitHub repo, not autoeq.app: `results/INDEX.md` lists 8,850
+measurements and each has a `ParametricEQ.txt` beside it. It is MIT licensed and
+plain files, while autoeq.app's backend is undocumented. The cost is that these
+are precomputed curves, so no custom target or bass and treble settings.
+
+The list is downloaded only when a search is first opened, then cached in
+Application Support and refreshed after 7 days. A failed refresh keeps the cached
+copy, and only a list that parsed replaces it, so an error page or a changed
+format cannot destroy a working search. Curves are not cached: once applied they
+live in the chain settings.
+
+Index paths are used exactly as written. They are already escaped, apart from
+`&`, `+` and `'`, and a second round of escaping misses the file. Search ignores
+case, accents and punctuation, because `hd600` and `wh1000xm4` are how people type
+these. That makes `AH-D600` contain `hd600`, so a match at the start of a word
+ranks above one inside a word.
+
 ### AU hosting
 
 - Enumerate with `AVAudioUnitComponentManager`, effects only. **Cache it** —
@@ -797,9 +835,12 @@ Sources/ContourDSP/               pure DSP, no UI, no Core Audio — unit tested
   EQDesign.swift                  Orfanidis peaking + RBJ cookbook
   EQCurve.swift                   cached per-band dB grid, composite via vDSP
   EQKernel.swift                  vDSP_biquadmD cascade, ramped targets
+  AutoEqCatalog.swift             AutoEq's index: parsing, curve URLs, search
 Sources/Contour/
   ContourApp.swift                @main + AppDelegate (starts/stops the engine)
   Model/Chain.swift               Destination, ChainParameters, ChainSettings
+  Model/AutoEqLibrary.swift       downloads and caches AutoEq's index
+  UI/AutoEqSearchButton.swift     search panel, shared by popover and window
   UI/PopoverView.swift            popover shell, per-chain tabs
   UI/EQCurveView.swift            curve canvas + drag/⌥/⇧/double-click
   UI/EQSection.swift              band editor, numeric entry, auto-trim
@@ -817,7 +858,7 @@ Sources/Contour/
 Tests/ContourDSPTests/            swift-testing (XCTest is unavailable, below)
 ```
 
-Run the tests with `swift test`. 44 tests, all passing.
+Run the tests with `swift test`, using the flags under Build. 63 tests, all passing.
 
 ---
 

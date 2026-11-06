@@ -142,6 +142,9 @@ struct EQWindowView: View {
             PowerToggle(isOn: settings.eq.isEnabled, diameter: 20)
                 .help(settings.wrappedValue.eq.isEnabled ? "EQ on" : "EQ off")
             Text("EQ").font(.callout.weight(.medium))
+            AutoEqSearchButton(settings: settings) { transferMessage = $0 }
+                .disabled(!settings.wrappedValue.eq.isEnabled)
+                .opacity(settings.wrappedValue.eq.isEnabled ? 1 : 0.4)
             AutoEqTransferButton(settings: settings) { transferMessage = $0 }
                 .disabled(!settings.wrappedValue.eq.isEnabled)
                 .opacity(settings.wrappedValue.eq.isEnabled ? 1 : 0.4)
