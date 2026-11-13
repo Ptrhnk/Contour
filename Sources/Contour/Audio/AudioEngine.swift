@@ -162,6 +162,7 @@ final class AudioEngine {
         didSet {
             guard !isLoading, chainA != oldValue else { return }
             history.record(chain: .a, before: oldValue, after: chainA)
+            resetMaximum(.chain(.a))
             save(chainA, forKey: Keys.chainA)
             publishParameters()
             if chainA.eq != oldValue.eq { eqA.update(settings: chainA.eq, sampleRate: eqSampleRate) }
@@ -173,6 +174,7 @@ final class AudioEngine {
         didSet {
             guard !isLoading, chainB != oldValue else { return }
             history.record(chain: .b, before: oldValue, after: chainB)
+            resetMaximum(.chain(.b))
             save(chainB, forKey: Keys.chainB)
             publishParameters()
             if chainB.eq != oldValue.eq { eqB.update(settings: chainB.eq, sampleRate: eqSampleRate) }
@@ -1079,7 +1081,10 @@ final class AudioEngine {
     }
 
     /// Clears the never-falling maximum for one meter. Bound to clicking its
-    /// readout.
+    /// readout, and run for a chain's output on every change to that chain's
+    /// settings: right after a change is when "does it still clip?" gets
+    /// asked, and a peak from the old settings no longer answers it. A timer
+    /// would also clear clips nobody was watching for.
     func resetMaximum(_ target: MeterTarget) {
         func cleared(_ meter: StereoMeter) -> StereoMeter {
             var meter = meter

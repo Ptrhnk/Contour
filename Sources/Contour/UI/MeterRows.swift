@@ -42,8 +42,8 @@ struct ChainMeterRow: View {
     }
 }
 
-/// The never-falling peak. Clicking it clears that meter, which is the only way
-/// to answer "does it still clip?" after changing something.
+/// The never-falling peak. Clicking it clears that meter. An output meter also
+/// clears whenever its chain's settings change.
 private struct MaximumReadout: View {
     let meter: StereoMeter
     let reset: () -> Void

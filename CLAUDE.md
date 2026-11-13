@@ -816,7 +816,8 @@ callback.
 Also working: destination toggle (Speakers / Headphones / Both), per-chain
 output gain and input trim, 10-band parametric EQ per chain with draggable curve
 and Freq/Gain/Q knobs, presets (shared library, per-chain selection), peak-hold
-meters with a never-falling maximum, a large resizable EQ window, launch at
+meters with a never-falling maximum (an output's clears on any change to its
+chain, deliberately not on a timer), a large resizable EQ window, launch at
 login with crash restart, and device-aware chain naming.
 
 Also: AU plugin hosting with a reorderable processing list, AutoEq text import
