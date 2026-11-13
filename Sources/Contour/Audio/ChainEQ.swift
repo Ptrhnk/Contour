@@ -92,7 +92,7 @@ final class ChainEQ: @unchecked Sendable {
     func update(settings: EQSettings, sampleRate: Double) {
         let coefficients: [BiquadCoefficients]
         if settings.isEnabled {
-            coefficients = settings.bands.map {
+            coefficients = settings.effectiveBands.map {
                 EQDesign.coefficients(for: $0,
                                       sampleRate: sampleRate,
                                       adaptiveQ: settings.adaptiveQ)

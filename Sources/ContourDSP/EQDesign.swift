@@ -15,7 +15,7 @@ public enum EQDesign {
                                     adaptiveQ: Bool = false) -> BiquadCoefficients {
         guard band.isEnabled, sampleRate > 0 else { return .identity }
 
-        let band = band.clamped
+        let band = band.clamped(gainRange: EQBand.designGainRange)
         let nyquist = sampleRate / 2
         let frequency = min(band.frequency, sampleRate * maximumNormalizedFrequency)
         guard frequency > 0, frequency < nyquist else { return .identity }

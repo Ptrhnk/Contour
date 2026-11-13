@@ -627,6 +627,22 @@ them unnormalised.
 - Optional adaptive Q: Q rises with |gain| so small moves stay broad.
 - Recompute on sample-rate change.
 
+**Amount** scales how much of the curve is applied, 0–150%, per chain, in
+`EQSettings.amount`. It is a gain scale, not a dry/wet mix: the EQ is
+minimum-phase, so mixing it with dry partially cancels near every band and a
+half-wet cut turns into a lumpy shelf. `EQSettings.effectiveBands` multiplies
+each bell and shelf gain; cuts and notches have no gain and stay at full
+strength. Coefficients are recomputed only when it moves, so it costs nothing
+per sample.
+
+Everything that designs or measures the response reads `effectiveBands` — the
+kernel, the curve, auto-trim, Match, export. The band editor and the curve's
+handles read `bands`, which hold what was set, so while Amount is not 100% the
+curve at full strength is drawn dashed for the handles to sit on.
+`EQBand.designGainRange` widens the design's clamp to ±22.5 dB so 150% is not
+clipped back to ±15. AutoEq import resets it to 100%, as it does Adapt. Q;
+export writes the scaled curve, since that is what is heard.
+
 **Curve display:** cache each band's magnitude on a fixed ~256-point
 log-frequency grid in dB; the composite is their sum because dB adds. Dragging
 band 4 recomputes only band 4, then one `vDSP_vadd`. SwiftUI `Canvas`, 30 fps
@@ -860,7 +876,7 @@ Sources/Contour/
 Tests/ContourDSPTests/            swift-testing (XCTest is unavailable, below)
 ```
 
-Run the tests with `swift test`, using the flags under Build. 63 tests, all passing.
+Run the tests with `swift test`, using the flags under Build. 69 tests, all passing.
 
 ---
 

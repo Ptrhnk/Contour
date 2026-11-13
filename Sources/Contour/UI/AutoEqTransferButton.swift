@@ -97,7 +97,9 @@ struct AutoEqTransferButton: View {
     }
 
     private var exportText: String {
-        AutoEqPreset.export(bands: settings.eq.bands, preampDB: Double(settings.inputTrimDB))
+        // What is heard, so a curve at 60% exports as that curve.
+        AutoEqPreset.export(bands: settings.eq.effectiveBands,
+                            preampDB: Double(settings.inputTrimDB))
     }
 
     private func exportToClipboard() {
@@ -130,8 +132,9 @@ enum AutoEqTransfer {
     /// computes anyway, and switching auto off on every import meant switching
     /// it back on by hand every time. With auto off, the preamp applies as is.
     ///
-    /// Switches Adapt. Q off: AutoEq's Q values are exact, and adaptive Q
-    /// would widen every low-gain filter away from what was optimised.
+    /// Switches Adapt. Q off and Amount back to 100%: AutoEq's values are
+    /// exact, and adaptive Q would widen every low-gain filter away from what
+    /// was optimised, as a scaled amount would shrink every gain.
     /// Returns what to tell the user.
     @discardableResult
     static func apply(_ text: String, to settings: inout ChainSettings) -> String {
@@ -140,6 +143,7 @@ enum AutoEqTransfer {
             settings.eq.bands = AutoEqPreset.bands(from: imported)
             settings.eq.isEnabled = true
             settings.eq.adaptiveQ = false
+            settings.eq.amount = 1
             settings.inputTrimDB = Float(min(max(imported.preampDB,
                                                  Double(ChainSettings.trimRange.lowerBound)), 0))
             guard imported.warnings.isEmpty else {

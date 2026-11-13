@@ -26,6 +26,9 @@ struct EQSection: View {
     private static let trimRange =
         Double(ChainSettings.trimRange.lowerBound)...Double(ChainSettings.trimRange.upperBound)
 
+    /// Trim and Amount share it so their sliders start at the same x.
+    private static let rowLabelWidth: CGFloat = 44
+
     private var band: Binding<EQBand> {
         Binding(get: { settings.eq.bands[min(selectedBand, settings.eq.bands.count - 1)] },
                 set: { settings.eq.bands[min(selectedBand, settings.eq.bands.count - 1)] = $0 })
@@ -49,6 +52,10 @@ struct EQSection: View {
                 .disabled(!settings.eq.isEnabled)
                 .opacity(settings.eq.isEnabled ? 1 : 0.4)
             trimRow
+            EQAmountRow(amount: $settings.eq.amount, labelWidth: Self.rowLabelWidth, valueWidth: 52)
+                .controlSize(.small)
+                .disabled(!settings.eq.isEnabled)
+                .opacity(settings.eq.isEnabled ? 1 : 0.4)
 
             if let transferMessage {
                 Text(transferMessage)
@@ -271,7 +278,7 @@ struct EQSection: View {
     }
 
     private var matchDB: Double {
-        -EQCurveCache.averageGainDB(bands: settings.eq.bands,
+        -EQCurveCache.averageGainDB(bands: settings.eq.effectiveBands,
                                     adaptiveQ: settings.eq.adaptiveQ,
                                     sampleRate: sampleRate)
     }
@@ -283,7 +290,7 @@ struct EQSection: View {
     }
 
     private var autoTrimDB: Float {
-        let boost = EQCurveCache.maximumBoostDB(bands: settings.eq.bands,
+        let boost = EQCurveCache.maximumBoostDB(bands: settings.eq.effectiveBands,
                                                 adaptiveQ: settings.eq.adaptiveQ,
                                                 sampleRate: sampleRate)
         return Float(max(min(-boost, 0), Double(ChainSettings.trimRange.lowerBound)))
@@ -292,6 +299,7 @@ struct EQSection: View {
     private var trimRow: some View {
         HStack(spacing: 8) {
             Text("Trim").font(.caption).foregroundStyle(.secondary)
+                .frame(width: Self.rowLabelWidth, alignment: .leading)
             Slider(value: Binding(get: { Double(shownTrimDB) },
                                   set: { settings.inputTrimDB = Float($0) }),
                    in: Self.trimRange)
@@ -310,5 +318,37 @@ struct EQSection: View {
                 .help("Keep trim at \u{2212}(maximum EQ boost) automatically, "
                       + "so the EQ can never clip")
         }
+    }
+}
+
+/// How much of the curve is applied, shared by the popover and the EQ window.
+struct EQAmountRow: View {
+    @Binding var amount: Double
+    var labelWidth: CGFloat
+    var valueWidth: CGFloat
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("Amount").font(.caption).foregroundStyle(.secondary)
+                .frame(width: labelWidth, alignment: .leading)
+            Slider(value: Binding(get: { amount }, set: { amount = Self.snapped($0) }),
+                   in: EQSettings.amountRange)
+            // Accent while not at 100%, so a scaled curve is never mistaken for
+            // the one drawn.
+            Button(String(format: "%.0f%%", amount * 100)) { amount = 1 }
+                .buttonStyle(.plain)
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(amount == 1 ? Color.primary : Color.accentColor)
+                .frame(width: valueWidth, alignment: .trailing)
+        }
+        .help("How much of the curve is applied. Scales every bell and shelf; "
+              + "cuts and notches stay at full strength. Click the value to reset to 100%.")
+    }
+
+    /// Whole percent, with a detent at 100% so the curve as drawn is easy to
+    /// land on by hand.
+    static func snapped(_ value: Double) -> Double {
+        let percent = (value * 100).rounded()
+        return abs(percent - 100) <= 3 ? 1 : percent / 100
     }
 }

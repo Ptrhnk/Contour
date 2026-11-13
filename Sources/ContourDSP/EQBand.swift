@@ -70,6 +70,12 @@ public struct EQBand: Codable, Equatable, Sendable, Identifiable {
     public static let frequencyRange: ClosedRange<Double> = 20...20_000
     public static let gainRange: ClosedRange<Double> = -15...15
     public static let qRange: ClosedRange<Double> = 0.1...18
+    /// What the design accepts: `gainRange` widened by the most
+    /// `EQSettings.amount` can scale it, so 150% of a +15 dB band is +22.5 dB
+    /// rather than being clipped back to +15.
+    public static let designGainRange: ClosedRange<Double> =
+        (gainRange.lowerBound * EQSettings.amountRange.upperBound)...(
+            gainRange.upperBound * EQSettings.amountRange.upperBound)
 
     public init(id: Int,
                 type: EQBandType,
@@ -95,11 +101,13 @@ public struct EQBand: Codable, Equatable, Sendable, Identifiable {
         return base.lowerBound...Swift.max(base.upperBound, q)
     }
 
-    public var clamped: EQBand {
+    public var clamped: EQBand { clamped(gainRange: Self.gainRange) }
+
+    public func clamped(gainRange: ClosedRange<Double>) -> EQBand {
         var band = self
         band.frequency = min(max(frequency, Self.frequencyRange.lowerBound),
                              Self.frequencyRange.upperBound)
-        band.gainDB = min(max(gainDB, Self.gainRange.lowerBound), Self.gainRange.upperBound)
+        band.gainDB = min(max(gainDB, gainRange.lowerBound), gainRange.upperBound)
         band.q = min(max(q, Self.qRange.lowerBound), Self.qRange.upperBound)
         return band
     }
@@ -160,17 +168,43 @@ public struct EQSettings: Codable, Equatable, Sendable {
     /// specifies exact Q values, and silently reinterpreting them would make
     /// imported curves wrong.
     public var adaptiveQ: Bool
+    /// How much of the drawn curve is applied: every band's gain is multiplied
+    /// by this before design. 1 is the curve as drawn, 0 is flat.
+    ///
+    /// A gain scale rather than a dry/wet mix. The EQ is minimum-phase, so
+    /// mixing it with the dry signal partially cancels near every band and a
+    /// half-wet cut becomes a lumpy shelf. Scaling keeps the shape and makes it
+    /// shallower. Cuts and notches have no gain and stay at full strength.
+    public var amount: Double
+
+    public static let amountRange: ClosedRange<Double> = 0...1.5
 
     public init(isEnabled: Bool = true,
                 bands: [EQBand] = EQBand.defaultBands,
-                adaptiveQ: Bool = false) {
+                adaptiveQ: Bool = false,
+                amount: Double = 1) {
         self.isEnabled = isEnabled
         self.bands = bands
         self.adaptiveQ = adaptiveQ
+        self.amount = amount
+    }
+
+    /// The bands as heard: gains scaled by `amount`. Everything that designs
+    /// coefficients or measures the response reads these; the editor and the
+    /// curve's handles read `bands`, which hold what was set.
+    public var effectiveBands: [EQBand] {
+        let scale = min(max(amount, Self.amountRange.lowerBound), Self.amountRange.upperBound)
+        guard scale != 1 else { return bands }
+        return bands.map { band in
+            guard band.type.usesGain else { return band }
+            var scaled = band
+            scaled.gainDB *= scale
+            return scaled
+        }
     }
 
     enum CodingKeys: String, CodingKey {
-        case isEnabled, bands, adaptiveQ
+        case isEnabled, bands, adaptiveQ, amount
     }
 
     /// Normalises the band count on the way in, which covers saved chain
@@ -181,5 +215,6 @@ public struct EQSettings: Codable, Equatable, Sendable {
         bands = EQBand.normalized(
             try container.decodeIfPresent([EQBand].self, forKey: .bands) ?? [])
         adaptiveQ = try container.decodeIfPresent(Bool.self, forKey: .adaptiveQ) ?? false
+        amount = try container.decodeIfPresent(Double.self, forKey: .amount) ?? 1
     }
 }

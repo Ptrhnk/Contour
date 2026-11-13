@@ -26,6 +26,8 @@ struct EQWindowView: View {
         Double(ChainSettings.trimRange.lowerBound)...Double(ChainSettings.trimRange.upperBound)
     private static let gainRange =
         Double(ChainSettings.gainRange.lowerBound)...Double(ChainSettings.gainRange.upperBound)
+    /// Trim, Amount and Gain share it so their sliders line up.
+    private static let rowLabelWidth: CGFloat = 44
 
     private var visibleChains: [Chain] {
         guard engine.supportsTwoChains else { return [.a] }
@@ -165,7 +167,7 @@ struct EQWindowView: View {
                 .opacity(settings.wrappedValue.eq.isEnabled ? 1 : 0.4)
                 .help(EQSection.matchHelp(
                     isOn: settings.wrappedValue.loudnessMatch,
-                    db: -EQCurveCache.averageGainDB(bands: settings.wrappedValue.eq.bands,
+                    db: -EQCurveCache.averageGainDB(bands: settings.wrappedValue.eq.effectiveBands,
                                                     adaptiveQ: settings.wrappedValue.eq.adaptiveQ,
                                                     sampleRate: engine.eqSampleRate)))
             Toggle("Adapt. Q", isOn: settings.eq.adaptiveQ)
@@ -336,7 +338,7 @@ struct EQWindowView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     Text("Trim").font(.caption).foregroundStyle(.secondary)
-                        .frame(width: 32, alignment: .leading)
+                        .frame(width: Self.rowLabelWidth, alignment: .leading)
                     // Shows the trim actually in force. Binding the slider to
                     // the manual value while auto-trim drives the audio meant
                     // the window disagreed with both the popover and the sound.
@@ -354,9 +356,15 @@ struct EQWindowView: View {
                         .toggleStyle(.button)
                         .controlSize(.small)
                 }
+                // Between trim and output gain, where the EQ sits in the signal.
+                EQAmountRow(amount: settings.eq.amount,
+                            labelWidth: Self.rowLabelWidth,
+                            valueWidth: 56)
+                    .disabled(!settings.wrappedValue.eq.isEnabled)
+                    .opacity(settings.wrappedValue.eq.isEnabled ? 1 : 0.4)
                 HStack(spacing: 8) {
-                    Text("Gain").font(.caption).foregroundStyle(.secondary).frame(width: 32,
-                                                                                 alignment: .leading)
+                    Text("Gain").font(.caption).foregroundStyle(.secondary)
+                        .frame(width: Self.rowLabelWidth, alignment: .leading)
                     Slider(value: Binding(
                         get: { Double(settings.wrappedValue.outputGainDB) },
                         set: { settings.wrappedValue.outputGainDB = Float($0) }),

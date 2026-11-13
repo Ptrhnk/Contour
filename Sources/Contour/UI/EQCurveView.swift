@@ -44,7 +44,12 @@ struct EQGeometry {
 @Observable
 final class EQCurveModel {
     private let cache = EQCurveCache()
+    /// The curve at 100%, built only while Amount is elsewhere. The handles show
+    /// the bands as set, so without it they float off the curve with nothing
+    /// to sit on.
+    private let fullCache = EQCurveCache()
     private(set) var points: [Double] = []
+    private(set) var fullPoints: [Double]?
     /// Each band's own response, for drawing bands in their own colours.
     private(set) var bandPoints: [[Double]] = []
     private(set) var sampleRate: Double = 44_100
@@ -54,11 +59,19 @@ final class EQCurveModel {
 
     func rebuild(_ settings: EQSettings, sampleRate: Double) {
         self.sampleRate = sampleRate
-        cache.rebuild(bands: settings.isEnabled ? settings.bands : [],
+        cache.rebuild(bands: settings.isEnabled ? settings.effectiveBands : [],
                       adaptiveQ: settings.adaptiveQ,
                       sampleRate: sampleRate)
         points = cache.composite
         bandPoints = cache.bandMagnitudes
+        if settings.isEnabled, settings.amount != 1 {
+            fullCache.rebuild(bands: settings.bands,
+                              adaptiveQ: settings.adaptiveQ,
+                              sampleRate: sampleRate)
+            fullPoints = fullCache.composite
+        } else {
+            fullPoints = nil
+        }
     }
 
     func update(bandAt index: Int, settings: EQSettings) {
@@ -66,9 +79,16 @@ final class EQCurveModel {
             rebuild(settings, sampleRate: sampleRate)
             return
         }
-        cache.update(bandAt: index, band: settings.bands[index], adaptiveQ: settings.adaptiveQ)
+        cache.update(bandAt: index,
+                     band: settings.effectiveBands[index],
+                     adaptiveQ: settings.adaptiveQ)
         points = cache.composite
         bandPoints = cache.bandMagnitudes
+        if fullPoints != nil {
+            fullCache.update(bandAt: index, band: settings.bands[index],
+                             adaptiveQ: settings.adaptiveQ)
+            fullPoints = fullCache.composite
+        }
     }
 }
 
@@ -126,6 +146,7 @@ struct EQCurveView: View {
     private func draw(_ context: inout GraphicsContext, geometry: EQGeometry) {
         drawGrid(&context, geometry: geometry)
         if colorBands { drawBandCurves(&context, geometry: geometry) }
+        drawFullCurve(&context, geometry: geometry)
         drawCurve(&context, geometry: geometry)
         drawHandles(&context, geometry: geometry)
     }
@@ -174,6 +195,21 @@ struct EQCurveView: View {
                          with: .color(.accentColor.opacity(0.15)))
             context.stroke(path, with: .color(.accentColor), lineWidth: 1.5)
         }
+    }
+
+    /// Dashed: the curve as drawn, when Amount scales what is heard.
+    private func drawFullCurve(_ context: inout GraphicsContext, geometry: EQGeometry) {
+        let frequencies = model.frequencies
+        guard let points = model.fullPoints,
+              points.count == frequencies.count, points.count > 1 else { return }
+        var path = Path()
+        for (index, db) in points.enumerated() {
+            let point = CGPoint(x: geometry.x(frequency: frequencies[index]),
+                                y: geometry.y(db: db))
+            if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
+        }
+        context.stroke(path, with: .color(.primary.opacity(0.35)),
+                       style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
     }
 
     /// Each enabled band's own response, filled to 0 dB in its colour, under

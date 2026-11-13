@@ -873,7 +873,7 @@ final class AudioEngine {
     func effectiveTrimDB(for chain: Chain) -> Float {
         let settings = settings(for: chain)
         guard settings.autoTrim else { return settings.inputTrimDB }
-        let boost = EQCurveCache.maximumBoostDB(bands: settings.eq.bands,
+        let boost = EQCurveCache.maximumBoostDB(bands: settings.eq.effectiveBands,
                                                 adaptiveQ: settings.eq.adaptiveQ,
                                                 sampleRate: eqSampleRate)
         return Float(max(min(-boost, 0), Double(ChainSettings.trimRange.lowerBound)))
@@ -885,7 +885,7 @@ final class AudioEngine {
     func loudnessMatchDB(for chain: Chain) -> Float {
         let settings = settings(for: chain)
         guard settings.loudnessMatch, settings.eq.isEnabled else { return 0 }
-        let average = EQCurveCache.averageGainDB(bands: settings.eq.bands,
+        let average = EQCurveCache.averageGainDB(bands: settings.eq.effectiveBands,
                                                  adaptiveQ: settings.eq.adaptiveQ,
                                                  sampleRate: eqSampleRate)
         return Float(-average)
