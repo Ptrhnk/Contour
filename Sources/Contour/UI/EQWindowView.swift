@@ -369,6 +369,7 @@ struct EQWindowView: View {
                         get: { Double(settings.wrappedValue.outputGainDB) },
                         set: { settings.wrappedValue.outputGainDB = Float($0) }),
                            in: Self.gainRange)
+                        .onDoubleClick { settings.wrappedValue.outputGainDB = 0 }
                     Text(Format.db(settings.wrappedValue.outputGainDB))
                         .font(.caption.monospacedDigit())
                         .frame(width: 56, alignment: .trailing)

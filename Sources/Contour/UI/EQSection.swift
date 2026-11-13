@@ -333,6 +333,7 @@ struct EQAmountRow: View {
                 .frame(width: labelWidth, alignment: .leading)
             Slider(value: Binding(get: { amount }, set: { amount = Self.snapped($0) }),
                    in: EQSettings.amountRange)
+                .onDoubleClick { amount = 1 }
             // Accent while not at 100%, so a scaled curve is never mistaken for
             // the one drawn.
             Button(String(format: "%.0f%%", amount * 100)) { amount = 1 }
@@ -342,7 +343,8 @@ struct EQAmountRow: View {
                 .frame(width: valueWidth, alignment: .trailing)
         }
         .help("How much of the curve is applied. Scales every bell and shelf; "
-              + "cuts and notches stay at full strength. Click the value to reset to 100%.")
+              + "cuts and notches stay at full strength. Double-click the slider or click "
+              + "the value to reset to 100%.")
     }
 
     /// Whole percent, with a detent at 100% so the curve as drawn is easy to

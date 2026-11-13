@@ -368,6 +368,7 @@ private struct ChainSection: View {
             HStack(spacing: 8) {
                 Text("Gain").font(.caption).foregroundStyle(.secondary)
                 Slider(value: gain, in: Self.gainRange).controlSize(.small)
+                    .onDoubleClick { gain.wrappedValue = 0 }
                 // Click the readout to return to unity — the fastest way back to
                 // a known level after chasing a match by ear.
                 Button(Format.db(engine.settings(for: chain).outputGainDB)) {
