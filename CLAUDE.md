@@ -401,6 +401,34 @@ devices report the USB audio class numbers (0x0301 speaker, 0x0302 headphones).
 Name matching survives only as a fallback for devices reporting `0`, and to pick
 a model-specific icon, which terminal type cannot tell you.
 
+### Chain A belongs to the device
+
+On an Apple Silicon laptop, plugging headphones into the jack adds a separate
+device, `External Headphones` (`BuiltInHeadphoneOutputDevice`, terminal 0x302).
+Unplugging removes it, leaving `MacBook Air Speakers` (0x301). With one chain
+and one global settings record, the headphone EQ stayed on and played through
+the speakers.
+
+Two parts fix it, both in `AudioEngine.refreshEnvironment`:
+
+- **Chain A is stored per device UID.** On a change of interface the outgoing
+  device's chain and loaded preset go into `chainAByDevice`, and the incoming
+  device gets its own back, unsaved edits included. A device seen for the first
+  time starts flat at 0 dB. Plugin states are captured before the swap, and
+  `sweepPluginStates` counts the stored chains as referenced. Chain A's undo
+  history is cleared, since undoing would put the other device's settings onto
+  this one. Presets stay one shared library; a device only remembers which state
+  it last had. Chain B stays global, because it is a channel pair, not a device.
+- **Arriving headphones are followed.** A newly appeared device of kind
+  headphones becomes the pick, but only when the current interface is stereo. On
+  a four-output interface the headphones have their own pair already.
+  `preferredInterface` breaks ties among stereo devices by headphones, then
+  built-in transport, so unplugging lands on the laptop speakers rather than a
+  monitor's HDMI audio.
+
+Every switch re-runs the startup gate, so each plug and unplug fades in. That is
+intended.
+
 ### Testing
 
 There is no Xcode on this machine, only Command Line Tools, so **XCTest is not

@@ -229,7 +229,29 @@ final class AudioEngine {
         static let chainB = "chainB"
         static let presetA = "loadedPresetA"
         static let presetB = "loadedPresetB"
+        static let chainADevice = "chainADeviceUID"
+        static let chainAByDevice = "chainAByDevice"
     }
+
+    /// Chain A as it was last left on a device other than the current one.
+    private struct DeviceChain: Codable {
+        var settings: ChainSettings
+        var presetID: UUID?
+    }
+
+    /// The device whose settings `chainA` holds. Nil only before the first
+    /// interface has ever been resolved, and on the first launch of a build
+    /// that predates this, where the current device adopts the existing chain.
+    private var chainADeviceUID: String?
+
+    /// Every other device's chain A, keyed by device UID. The current device's
+    /// lives in `chainA` and is not duplicated here.
+    private var chainAByDevice: [String: DeviceChain] = [:]
+
+    /// Candidate interfaces seen at the last refresh, so a device that has just
+    /// appeared can be told apart from one that was always there. Nil until
+    /// the first refresh, which therefore sees no arrivals.
+    private var knownInterfaceUIDs: Set<String>?
 
     /// Loading persisted settings in `init` re-assigns properties that already
     /// hold their defaults, and Swift *does* run `didSet` for that. Without this
@@ -301,6 +323,8 @@ final class AudioEngine {
         chainB = storedB ?? ChainSettings()
         loadedPresetA = defaults.string(forKey: Keys.presetA).flatMap(UUID.init(uuidString:))
         loadedPresetB = defaults.string(forKey: Keys.presetB).flatMap(UUID.init(uuidString:))
+        chainADeviceUID = defaults.string(forKey: Keys.chainADevice)
+        chainAByDevice = load(Keys.chainAByDevice) ?? [:]
         sweepPluginStates()
         // Only what was actually read: a decode that failed and fell back to
         // defaults must not overwrite the settings it could not read.
@@ -364,16 +388,79 @@ final class AudioEngine {
         let blackHole = AudioDevices.blackHole()
         capture = blackHole
         captureVolume = blackHole.flatMap(AudioDevices.outputVolumeScalar)
+        followArrivingHeadphones()
         if let uid = interfaceUID, let device = AudioDevices.device(uid: uid) {
             interface = device
         } else {
             interface = AudioDevices.preferredInterface()
         }
+        moveChainAToInterface()
         interfaceVolume = interface.flatMap(AudioDevices.outputVolumeScalar)
         // Channel count decides how many chains exist, which decides which are
         // active. Swapping a 4-output interface for a stereo one must re-derive
         // that, not leave a stale "off".
         publishParameters()
+    }
+
+    /// Plugging headphones in moves Contour onto them, the way macOS moves its
+    /// own output. Only from a stereo device: on a four-output interface the
+    /// headphones already have their own pair, and a Bluetooth headset
+    /// connecting must not pull the speakers' chain off the interface.
+    ///
+    /// Recorded as the user's pick, so the choice survives a relaunch. When the
+    /// headphones go, the pick no longer resolves and `preferredInterface`
+    /// falls back to whatever is left, which on a laptop is its speakers.
+    private func followArrivingHeadphones() {
+        let candidates = AudioDevices.candidateInterfaces()
+        let known = knownInterfaceUIDs
+        knownInterfaceUIDs = Set(candidates.map(\.uid))
+        guard let known, (interface?.outputChannels ?? 0) < 4,
+              let arrived = candidates.first(where: {
+                  !known.contains($0.uid) && $0.kind == .headphones && $0.outputChannels < 4
+              }),
+              arrived.uid != interfaceUID
+        else { return }
+        Self.log.notice("headphones arrived: \(arrived.name, privacy: .public) — switching to them")
+        // Written directly: going through `didSet` would re-enter this refresh.
+        isLoading = true
+        interfaceUID = arrived.uid
+        isLoading = false
+        defaults.set(arrived.uid, forKey: Keys.interfaceUID)
+    }
+
+    /// Chain A belongs to the device it plays through. Headphone EQ on laptop
+    /// speakers is wrong in both directions, so a change of interface stores
+    /// the outgoing device's chain and restores the incoming one's, unsaved
+    /// edits included. A device seen for the first time starts flat at 0 dB,
+    /// which is the safe thing to put through hardware nobody has tuned yet.
+    ///
+    /// Chain B stays global: it exists only on four-output interfaces, where
+    /// it is a channel pair rather than a device.
+    ///
+    /// No interface at all leaves the chain where it is, so a device dropping
+    /// out briefly comes back to what it had.
+    private func moveChainAToInterface() {
+        guard let uid = interface?.uid, uid != chainADeviceUID else { return }
+        defer {
+            chainADeviceUID = uid
+            defaults.set(uid, forKey: Keys.chainADevice)
+        }
+        // First run of a build with per-device chains: the device in use
+        // adopts the chain that was already there.
+        guard let outgoing = chainADeviceUID else { return }
+
+        history.withApplying {
+            // A plugin's own settings live inside it until asked for, and its
+            // instance is about to be torn down.
+            capturePluginStates(for: .a)
+            chainAByDevice[outgoing] = DeviceChain(settings: chainA, presetID: loadedPresetA)
+            let incoming = chainAByDevice.removeValue(forKey: uid)
+            save(chainAByDevice, forKey: Keys.chainAByDevice)
+            chainA = incoming?.settings ?? ChainSettings()
+            setLoadedPreset(incoming?.presetID, for: .a)
+        }
+        history.clear(chain: .a)
+        Self.log.notice("chain A moved \(outgoing, privacy: .public) -> \(uid, privacy: .public)")
     }
 
     var interfaceHasSoftwareVolume: Bool { interfaceVolume != nil }
@@ -767,7 +854,8 @@ final class AudioEngine {
     /// would delete what it had just written.
     private func sweepPluginStates() {
         var referenced = Set<String>()
-        for settings in [chainA, chainB] + presets.presets.map(\.settings) {
+        for settings in [chainA, chainB] + chainAByDevice.values.map(\.settings)
+                + presets.presets.map(\.settings) {
             for item in settings.processing {
                 if let reference = item.stateRef { referenced.insert(reference) }
             }

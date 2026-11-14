@@ -22,6 +22,7 @@ struct AudioDevice: Identifiable, Hashable, Sendable {
 
     var isVirtual: Bool { transportType == kAudioDeviceTransportTypeVirtual }
     var isAggregate: Bool { transportType == kAudioDeviceTransportTypeAggregate }
+    var isBuiltIn: Bool { transportType == kAudioDeviceTransportTypeBuiltIn }
     var isBluetooth: Bool {
         transportType == kAudioDeviceTransportTypeBluetooth
             || transportType == kAudioDeviceTransportTypeBluetoothLE
@@ -137,9 +138,13 @@ enum AudioDevices {
     }
 
     /// Most output channels wins, so a 4-channel interface beats built-in speakers.
+    /// Among stereo devices, headphones win: being plugged in is the signal that
+    /// they are what is being listened to. Then built-in over other transports,
+    /// so a monitor's HDMI audio does not beat the laptop's own speakers.
     static func preferredInterface() -> AudioDevice? {
         candidateInterfaces().max { a, b in
-            (a.outputChannels, a.name) < (b.outputChannels, b.name)
+            (a.outputChannels, a.kind == .headphones ? 1 : 0, a.isBuiltIn ? 1 : 0, a.name)
+                < (b.outputChannels, b.kind == .headphones ? 1 : 0, b.isBuiltIn ? 1 : 0, b.name)
         }
     }
 

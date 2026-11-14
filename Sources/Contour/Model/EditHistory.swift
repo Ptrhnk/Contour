@@ -76,4 +76,13 @@ final class EditHistory {
         redoEntries.removeAll()
         lastRecordedAt = nil
     }
+
+    /// Forgets one chain's steps. Used when the chain's contents are replaced
+    /// wholesale by another device's, where undoing would restore the previous
+    /// device's settings onto this one.
+    func clear(chain: Chain) {
+        undoEntries.removeAll { $0.chain == chain }
+        redoEntries.removeAll { $0.chain == chain }
+        lastRecordedAt = nil
+    }
 }
