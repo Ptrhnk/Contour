@@ -43,6 +43,7 @@ struct PopoverView: View {
         }
         .padding(14)
         .frame(width: 420)
+        .contourWindowBackground()
         .onAppear {
             engine.beginObservingMeters()
             engine.refreshEnvironment()

@@ -104,6 +104,7 @@ struct EQWindowView: View {
         }
         .padding(16)
         .frame(minWidth: 720, minHeight: 520)
+        .contourWindowBackground()
         .background(WindowConfigurator().frame(width: 0, height: 0))
         .modifier(FullScreenCapable())
         .onAppear { engine.beginObservingMeters() }
