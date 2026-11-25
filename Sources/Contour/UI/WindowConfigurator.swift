@@ -26,7 +26,16 @@ private final class ConfiguringView: NSView {
         window.level = .normal
         // Follow to whichever Space is in front rather than dragging the user back.
         window.collectionBehavior.insert(.moveToActiveSpace)
+
+        // Dark grey-navy behind the whole window, title bar included. The
+        // appearance is forced dark with it: in light mode the system's black
+        // text and controls would be unreadable on this colour.
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.backgroundColor = Self.background
+        window.titlebarAppearsTransparent = true
     }
+
+    private static let background = NSColor(srgbRed: 0.106, green: 0.129, blue: 0.180, alpha: 1)
 
     /// `openWindow` alone does not bring an LSUIElement app forward.
     func raise() {
