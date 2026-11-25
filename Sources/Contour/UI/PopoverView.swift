@@ -95,9 +95,9 @@ struct PopoverView: View {
 
     private var statusColor: Color {
         switch engine.status {
-        case .running: .green
+        case .running: Aurora.green
         case .waiting: .orange
-        case .failed: .red
+        case .failed: Aurora.red
         case .stopped: .secondary
         }
     }

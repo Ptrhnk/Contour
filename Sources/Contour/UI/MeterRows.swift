@@ -52,7 +52,7 @@ private struct MaximumReadout: View {
         Button(action: reset) {
             Text(Format.db(meter.maximum))
                 .font(.caption.monospacedDigit())
-                .foregroundStyle(meter.didClip ? MeterColors.over : .secondary)
+                .foregroundStyle(meter.didClip ? Aurora.red : .secondary)
         }
         .buttonStyle(.plain)
         .help(meter.didClip

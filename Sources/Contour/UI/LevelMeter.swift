@@ -75,12 +75,12 @@ struct LevelMeter: View {
     /// Northern lights: green to teal to blue to violet across the safe range,
     /// then red from 0 dBFS. Red stays because violet does not read as "over".
     private static let stops: [(db: Float, color: Color)] = [
-        (-60, Color(red: 0.169, green: 0.851, blue: 0.624)),  // #2BD99F
+        (-60, Aurora.green),
         (-30, Color(red: 0.141, green: 0.776, blue: 0.788)),  // #24C6C9
         (-14, Color(red: 0.306, green: 0.659, blue: 0.871)),  // #4EA8DE
         (-1, Color(red: 0.616, green: 0.420, blue: 0.941)),   // #9D6BF0
-        (0, MeterColors.over),
-        (6, MeterColors.over),
+        (0, Aurora.red),
+        (6, Aurora.red),
     ]
 
     private var gradient: Gradient {
@@ -91,11 +91,15 @@ struct LevelMeter: View {
 
     /// The hold tick takes the colour of the band it sits in.
     private func color(for level: Float) -> Color {
-        Self.stops.first { level <= $0.db }?.color ?? MeterColors.over
+        Self.stops.first { level <= $0.db }?.color ?? Aurora.red
     }
 }
 
-enum MeterColors {
+/// The northern-lights palette's two ends, shared beyond the meters so "good"
+/// and "over" look the same wherever they appear.
+enum Aurora {
+    /// The bottom of the meter, and the popover's Running dot. #2BD99F.
+    static let green = Color(red: 0.169, green: 0.851, blue: 0.624)
     /// Above 0 dBFS, on the bar and on the clip readout. #FF5C7A.
-    static let over = Color(red: 1.0, green: 0.361, blue: 0.478)
+    static let red = Color(red: 1.0, green: 0.361, blue: 0.478)
 }
