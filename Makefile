@@ -77,6 +77,9 @@ endif
 
 run: sign
 	-@killall $(APP_NAME) 2>/dev/null || true
+	@# SIGTERM quits through NSApp.terminate, which takes a moment. Opening while
+	@# the old copy is still exiting hands the launch to it, and nothing starts.
+	@for i in $$(seq 50); do pgrep -qx $(APP_NAME) || break; sleep 0.1; done
 	open "$(APP)"
 
 ## Copy the signed app to /Applications, where Finder, Launchpad and Spotlight
