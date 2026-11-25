@@ -44,9 +44,13 @@ struct LevelMeter: View {
 
         let level = fraction(meter.level)
         if level > 0 {
+            // The gradient spans the whole track and the bar only reveals it,
+            // so a colour always means the same level whatever the bar's length.
             let filled = CGRect(x: 0, y: y, width: size.width * level, height: barHeight)
             context.fill(Path(roundedRect: filled, cornerRadius: barHeight / 2),
-                         with: .color(color(for: meter.level)))
+                         with: .linearGradient(gradient,
+                                               startPoint: .zero,
+                                               endPoint: CGPoint(x: size.width, y: 0)))
         }
 
         let hold = fraction(meter.hold)
@@ -68,11 +72,30 @@ struct LevelMeter: View {
                        style: StrokeStyle(lineWidth: 1, dash: [1.5, 1.5]))
     }
 
-    private func color(for level: Float) -> Color {
-        switch level {
-        case ..<(-6): .green
-        case ..<0: .yellow
-        default: .red
-        }
+    /// Northern lights: green to teal to blue to violet across the safe range,
+    /// then red from 0 dBFS. Red stays because violet does not read as "over".
+    private static let stops: [(db: Float, color: Color)] = [
+        (-60, Color(red: 0.169, green: 0.851, blue: 0.624)),  // #2BD99F
+        (-30, Color(red: 0.141, green: 0.776, blue: 0.788)),  // #24C6C9
+        (-14, Color(red: 0.306, green: 0.659, blue: 0.871)),  // #4EA8DE
+        (-1, Color(red: 0.616, green: 0.420, blue: 0.941)),   // #9D6BF0
+        (0, MeterColors.over),
+        (6, MeterColors.over),
+    ]
+
+    private var gradient: Gradient {
+        Gradient(stops: Self.stops.map {
+            .init(color: $0.color, location: fraction($0.db))
+        })
     }
+
+    /// The hold tick takes the colour of the band it sits in.
+    private func color(for level: Float) -> Color {
+        Self.stops.first { level <= $0.db }?.color ?? MeterColors.over
+    }
+}
+
+enum MeterColors {
+    /// Above 0 dBFS, on the bar and on the clip readout. #FF5C7A.
+    static let over = Color(red: 1.0, green: 0.361, blue: 0.478)
 }
