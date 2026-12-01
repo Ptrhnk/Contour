@@ -8,6 +8,7 @@ import SwiftUI
 struct PowerToggle: View {
     @Binding var isOn: Bool
     var diameter: CGFloat = 18
+    var tint: Color = .accentColor
 
     var body: some View {
         Button {
@@ -16,7 +17,7 @@ struct PowerToggle: View {
             Image(systemName: "power")
                 .font(.system(size: diameter * 0.6, weight: .semibold))
                 .frame(width: diameter, height: diameter)
-                .background(isOn ? Color.accentColor : Color.primary.opacity(0.08),
+                .background(isOn ? tint : Color.primary.opacity(0.08),
                             in: RoundedRectangle(cornerRadius: diameter * 0.25))
                 .foregroundStyle(isOn ? Color.white : Color.secondary)
                 .contentShape(Rectangle())

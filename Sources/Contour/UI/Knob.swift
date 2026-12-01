@@ -14,6 +14,7 @@ struct Knob: View {
     var logarithmic = false
     var defaultValue: Double?
     var diameter: CGFloat = 34
+    var tint: Color = .accentColor
 
     /// Points of vertical travel for the full range.
     private let travel: Double = 130
@@ -96,7 +97,7 @@ struct Knob: View {
             var fill = Path()
             fill.addArc(center: centre, radius: radius, startAngle: start,
                         endAngle: start + sweep * t, clockwise: false)
-            context.stroke(fill, with: .color(.accentColor),
+            context.stroke(fill, with: .color(tint),
                            style: StrokeStyle(lineWidth: 3, lineCap: .round))
         }
 

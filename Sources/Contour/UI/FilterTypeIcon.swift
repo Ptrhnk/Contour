@@ -121,6 +121,7 @@ struct FilterTypePicker: View {
     /// One row where there is width for it — the window — and two where there
     /// is not, in the popover.
     var isSingleRow = false
+    var tint: Color = .accentColor
 
     /// Two rows: low end on top, high end below, so position carries meaning
     /// too. The two symmetric filters sit on opposite corners — bell top right,
@@ -154,7 +155,7 @@ struct FilterTypePicker: View {
                 .padding(.horizontal, 3)
                 .padding(.vertical, 3)
                 .background(candidate == type
-                            ? Color.accentColor.opacity(0.3)
+                            ? tint.opacity(0.3)
                             : Color.primary.opacity(0.06),
                             in: RoundedRectangle(cornerRadius: 4))
                 .foregroundStyle(candidate == type ? .primary : .secondary)

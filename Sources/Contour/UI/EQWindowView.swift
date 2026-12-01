@@ -14,6 +14,8 @@ struct EQWindowView: View {
     @State private var model = EQCurveModel()
     @State private var selectedBand = 2
     @AppStorage(BandColors.storageKey) private var colorBands = false
+
+    private var bandTint: Color { BandColors.tint(selectedBand, colored: colorBands) }
     @State private var transferMessage: String?
 
     static let id = "eq-editor"
@@ -270,7 +272,8 @@ struct EQWindowView: View {
                         .foregroundStyle(.secondary)
                     FilterTypePicker(type: band.type,
                                      iconSize: CGSize(width: 26, height: 18),
-                                     isSingleRow: true)
+                                     isSingleRow: true,
+                                     tint: bandTint)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -285,7 +288,7 @@ struct EQWindowView: View {
                          defaultValue: 0.7, width: Self.knobColumnWidth)
                 }
 
-                PowerToggle(isOn: band.isEnabled, diameter: 34)
+                PowerToggle(isOn: band.isEnabled, diameter: 34, tint: bandTint)
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .help(band.wrappedValue.isEnabled ? "Band on" : "Band off")
             }
@@ -304,7 +307,8 @@ struct EQWindowView: View {
                  range: range,
                  logarithmic: logarithmic,
                  defaultValue: defaultValue,
-                 diameter: 52)
+                 diameter: 52,
+                 tint: bandTint)
             Text(title)
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)

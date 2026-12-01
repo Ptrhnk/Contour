@@ -14,6 +14,12 @@ enum BandColors {
 
     static func color(_ index: Int) -> Color { palette[index % palette.count] }
 
+    /// Highlight for the selected band's editor controls: its own colour when
+    /// bands are coloured, so the knobs say which band they are editing.
+    static func tint(_ index: Int, colored: Bool) -> Color {
+        colored ? color(index) : .accentColor
+    }
+
     /// Background of a numbered band selector.
     static func selectorFill(_ index: Int, isEnabled: Bool, isSelected: Bool,
                              colored: Bool) -> Color {

@@ -15,6 +15,8 @@ struct EQSection: View {
     @State private var selectedBand = 2
     @AppStorage(BandColors.storageKey) private var colorBands = false
 
+    private var bandTint: Color { BandColors.tint(selectedBand, colored: colorBands) }
+
     @State private var transferMessage: String?
 
     /// All three the same width, so the middle knob's centre *is* the group's
@@ -162,7 +164,7 @@ struct EQSection: View {
                     Text("Band \(selectedBand + 1)")
                         .font(.system(size: 9))
                         .foregroundStyle(.secondary)
-                    FilterTypePicker(type: band.type)
+                    FilterTypePicker(type: band.type, tint: bandTint)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -191,7 +193,7 @@ struct EQSection: View {
                                fieldWidth: Self.knobColumnWidth)
                 }
 
-                PowerToggle(isOn: band.isEnabled, diameter: 26)
+                PowerToggle(isOn: band.isEnabled, diameter: 26, tint: bandTint)
                     .padding(.top, 14)
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .help(band.wrappedValue.isEnabled
@@ -214,7 +216,8 @@ struct EQSection: View {
                  value: value,
                  range: range,
                  logarithmic: logarithmic,
-                 defaultValue: defaultValue)
+                 defaultValue: defaultValue,
+                 tint: bandTint)
             Text(title)
                 .font(.system(size: 9))
                 .foregroundStyle(.secondary)
