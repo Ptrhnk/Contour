@@ -90,7 +90,7 @@ struct ProcessingListView: View {
                 } label: {
                     Image(systemName: "slider.horizontal.3")
                         .foregroundStyle(PluginWindowController.shared.isOpen(item.id)
-                                         ? Color.accentColor : .primary)
+                                         ? Aurora.blue : .primary)
                 }
                 .buttonStyle(.plain)
                 .help(PluginWindowController.shared.isOpen(item.id)
@@ -130,7 +130,7 @@ struct ProcessingListView: View {
         .padding(.vertical, 3)
         .padding(.horizontal, 6)
         .background(dropTarget == item.id
-                    ? Color.accentColor.opacity(0.25)
+                    ? Aurora.blue.opacity(0.25)
                     : Color.primary.opacity(0.04),
                     in: RoundedRectangle(cornerRadius: 4))
         .contentShape(Rectangle())

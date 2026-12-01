@@ -77,7 +77,7 @@ struct LevelMeter: View {
     private static let stops: [(db: Float, color: Color)] = [
         (-60, Aurora.green),
         (-30, Color(red: 0.141, green: 0.776, blue: 0.788)),  // #24C6C9
-        (-14, Color(red: 0.306, green: 0.659, blue: 0.871)),  // #4EA8DE
+        (-14, Aurora.blue),
         (-1, Color(red: 0.616, green: 0.420, blue: 0.941)),   // #9D6BF0
         (0, Aurora.red),
         (6, Aurora.red),
@@ -95,9 +95,13 @@ struct LevelMeter: View {
     }
 }
 
-/// The northern-lights palette's two ends, shared beyond the meters so "good"
-/// and "over" look the same wherever they appear.
+/// The northern-lights palette, shared beyond the meters so "good", "over"
+/// and the app's highlight colour look the same wherever they appear.
 enum Aurora {
+    /// The app's accent, in place of the system one. `Color.accentColor`
+    /// follows System Settings, so it was off-palette even when it was blue,
+    /// and orange or pink when the user had chosen those. #4EA8DE.
+    static let blue = Color(red: 0.306, green: 0.659, blue: 0.871)
     /// The bottom of the meter, and the popover's Running dot. #2BD99F.
     static let green = Color(red: 0.169, green: 0.851, blue: 0.624)
     /// Above 0 dBFS, on the bar and on the clip readout. #FF5C7A.

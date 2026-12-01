@@ -121,7 +121,7 @@ struct FilterTypePicker: View {
     /// One row where there is width for it — the window — and two where there
     /// is not, in the popover.
     var isSingleRow = false
-    var tint: Color = .accentColor
+    var tint: Color = Aurora.blue
 
     /// Two rows: low end on top, high end below, so position carries meaning
     /// too. The two symmetric filters sit on opposite corners — bell top right,

@@ -14,7 +14,7 @@ struct Knob: View {
     var logarithmic = false
     var defaultValue: Double?
     var diameter: CGFloat = 34
-    var tint: Color = .accentColor
+    var tint: Color = Aurora.blue
 
     /// Points of vertical travel for the full range.
     private let travel: Double = 130

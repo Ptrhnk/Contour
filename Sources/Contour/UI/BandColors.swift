@@ -17,14 +17,14 @@ enum BandColors {
     /// Highlight for the selected band's editor controls: its own colour when
     /// bands are coloured, so the knobs say which band they are editing.
     static func tint(_ index: Int, colored: Bool) -> Color {
-        colored ? color(index) : .accentColor
+        colored ? color(index) : Aurora.blue
     }
 
     /// Background of a numbered band selector.
     static func selectorFill(_ index: Int, isEnabled: Bool, isSelected: Bool,
                              colored: Bool) -> Color {
         if colored, isEnabled { return color(index).opacity(isSelected ? 0.45 : 0.18) }
-        return isSelected ? Color.accentColor.opacity(0.25) : Color.primary.opacity(0.06)
+        return isSelected ? Aurora.blue.opacity(0.25) : Color.primary.opacity(0.06)
     }
 }
 

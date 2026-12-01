@@ -311,7 +311,7 @@ struct EQSection: View {
             Text(String(format: "%.1f dB", shownTrimDB))
                 .font(.caption.monospacedDigit())
                 .frame(width: 52, alignment: .trailing)
-                .foregroundStyle(settings.autoTrim ? Color.accentColor : .primary)
+                .foregroundStyle(settings.autoTrim ? Aurora.blue : .primary)
             // Sticky: trim follows −(peak boost) on every EQ move, up as well as
             // down. Boosts raise peak level, and attenuating digitally before
             // the DAC is free — make the level back up on the hardware knob.
@@ -342,7 +342,7 @@ struct EQAmountRow: View {
             Button(String(format: "%.0f%%", amount * 100)) { amount = 1 }
                 .buttonStyle(.plain)
                 .font(.caption.monospacedDigit())
-                .foregroundStyle(amount == 1 ? Color.primary : Color.accentColor)
+                .foregroundStyle(amount == 1 ? Color.primary : Aurora.blue)
                 .frame(width: valueWidth, alignment: .trailing)
         }
         .help("How much of the curve is applied. Scales every bell and shelf; "

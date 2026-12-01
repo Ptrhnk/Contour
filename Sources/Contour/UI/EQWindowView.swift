@@ -106,6 +106,7 @@ struct EQWindowView: View {
         }
         .padding(16)
         .frame(minWidth: 720, minHeight: 520)
+        .tint(Aurora.blue)
         .contourWindowBackground()
         .background(WindowConfigurator().frame(width: 0, height: 0))
         .modifier(FullScreenCapable())
@@ -355,7 +356,7 @@ struct EQWindowView: View {
                     Text(String(format: "%.1f dB", shownTrimDB))
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(settings.wrappedValue.autoTrim
-                                         ? Color.accentColor : .primary)
+                                         ? Aurora.blue : .primary)
                         .frame(width: 56, alignment: .trailing)
                     Toggle("Auto", isOn: settings.autoTrim)
                         .toggleStyle(.button)

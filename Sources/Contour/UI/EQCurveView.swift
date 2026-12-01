@@ -192,8 +192,8 @@ struct EQCurveView: View {
             context.stroke(path, with: .color(.primary.opacity(0.85)), lineWidth: 1.5)
         } else {
             context.fill(closedToZero(path, geometry: geometry),
-                         with: .color(.accentColor.opacity(0.15)))
-            context.stroke(path, with: .color(.accentColor), lineWidth: 1.5)
+                         with: .color(Aurora.blue.opacity(0.15)))
+            context.stroke(path, with: .color(Aurora.blue), lineWidth: 1.5)
         }
     }
 
@@ -258,7 +258,7 @@ struct EQCurveView: View {
                                                 y: center.y - handleRadius,
                                                 width: handleRadius * 2,
                                                 height: handleRadius * 2))
-            let fill = colorBands ? BandColors.color(index) : Color.accentColor
+            let fill = colorBands ? BandColors.color(index) : Aurora.blue
             context.fill(circle,
                          with: .color(band.isEnabled
                                       ? fill.opacity(isSelected ? 1 : 0.75)
