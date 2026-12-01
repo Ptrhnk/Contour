@@ -809,7 +809,8 @@ part of the spec's v1 is in, the tap backend included. Tags run
 discussed and never cut, and v1.1.0 was never committed as such.
 
 Both backends are live and switchable at runtime from the popover's Capture
-row. The tap is the default where macOS supports it; if it fails to start,
+row. That row is hidden while on the tap, the only backend in daily use, and
+shown on BlackHole (chosen or fallen back to) so there is a way back. The tap is the default where macOS supports it; if it fails to start,
 the engine falls back to BlackHole and says why, without persisting the
 downgrade — so fixing the permission and relaunching just works.
 

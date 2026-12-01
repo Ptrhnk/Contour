@@ -172,7 +172,10 @@ struct PopoverView: View {
 
     private var details: some View {
         Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 10, verticalSpacing: 6) {
-            if Backend.isTapSupported {
+            // Hidden while on the tap, which is the only backend in daily use.
+            // Shown on BlackHole — chosen, or fallen back to — so there is
+            // always a way back.
+            if Backend.isTapSupported, engine.backend == .blackHole {
                 GridRow {
                     Text("Capture").gridLabel()
                     Picker("", selection: Binding(
