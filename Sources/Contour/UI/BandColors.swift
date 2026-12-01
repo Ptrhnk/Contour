@@ -36,7 +36,7 @@ struct BandColorToggle: View {
         Toggle(isOn: $colored) {
             Image(systemName: "paintpalette")
         }
-        .toggleStyle(.button)
+        .toggleStyle(AuroraButtonToggleStyle())
         .help(colored ? "One colour per band — click for a single colour"
                       : "Single colour — click to colour each band separately")
     }

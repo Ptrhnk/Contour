@@ -115,7 +115,7 @@ private struct GenericPluginView: View {
                                 .font(.caption.monospacedDigit())
                                 .foregroundStyle(.secondary)
                         }
-                        Slider(value: Binding(
+                        AuroraSlider(value: Binding(
                             get: { Double(parameter.value) },
                             set: { parameter.value = AUValue($0) }),
                                in: Double(parameter.minValue)...Double(parameter.maxValue))

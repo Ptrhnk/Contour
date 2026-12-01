@@ -105,14 +105,14 @@ struct EQSection: View {
                 .opacity(settings.eq.isEnabled ? 1 : 0.4)
 
             Toggle("Match", isOn: $settings.loudnessMatch)
-                .toggleStyle(.button)
+                .toggleStyle(AuroraButtonToggleStyle())
                 .controlSize(.small)
                 .disabled(!settings.eq.isEnabled)
                 .opacity(settings.eq.isEnabled ? 1 : 0.4)
                 .help(Self.matchHelp(isOn: settings.loudnessMatch, db: matchDB))
 
             Toggle("Adapt. Q", isOn: $settings.eq.adaptiveQ)
-                .toggleStyle(.button)
+                .toggleStyle(AuroraButtonToggleStyle())
                 .controlSize(.small)
                 .disabled(!settings.eq.isEnabled)
                 .opacity(settings.eq.isEnabled ? 1 : 0.4)
@@ -303,7 +303,7 @@ struct EQSection: View {
         HStack(spacing: 8) {
             Text("Trim").font(.caption).foregroundStyle(.secondary)
                 .frame(width: Self.rowLabelWidth, alignment: .leading)
-            Slider(value: Binding(get: { Double(shownTrimDB) },
+            AuroraSlider(value: Binding(get: { Double(shownTrimDB) },
                                   set: { settings.inputTrimDB = Float($0) }),
                    in: Self.trimRange)
                 .controlSize(.small)
@@ -316,7 +316,7 @@ struct EQSection: View {
             // down. Boosts raise peak level, and attenuating digitally before
             // the DAC is free — make the level back up on the hardware knob.
             Toggle("Auto", isOn: $settings.autoTrim)
-                .toggleStyle(.button)
+                .toggleStyle(AuroraButtonToggleStyle())
                 .controlSize(.small)
                 .help("Keep trim at \u{2212}(maximum EQ boost) automatically, "
                       + "so the EQ can never clip")
@@ -334,7 +334,7 @@ struct EQAmountRow: View {
         HStack(spacing: 8) {
             Text("Amount").font(.caption).foregroundStyle(.secondary)
                 .frame(width: labelWidth, alignment: .leading)
-            Slider(value: Binding(get: { amount }, set: { amount = Self.snapped($0) }),
+            AuroraSlider(value: Binding(get: { amount }, set: { amount = Self.snapped($0) }),
                    in: EQSettings.amountRange)
                 .onDoubleClick { amount = 1 }
             // Accent while not at 100%, so a scaled curve is never mistaken for

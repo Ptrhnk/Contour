@@ -165,7 +165,7 @@ struct EQWindowView: View {
             // Everything EQ-related greys with it — except the power toggle
             // itself, which has to stay live to switch it back on.
             Toggle("Match", isOn: settings.loudnessMatch)
-                .toggleStyle(.button)
+                .toggleStyle(AuroraButtonToggleStyle())
                 .controlSize(.small)
                 .disabled(!settings.wrappedValue.eq.isEnabled)
                 .opacity(settings.wrappedValue.eq.isEnabled ? 1 : 0.4)
@@ -175,7 +175,7 @@ struct EQWindowView: View {
                                                     adaptiveQ: settings.wrappedValue.eq.adaptiveQ,
                                                     sampleRate: engine.eqSampleRate)))
             Toggle("Adapt. Q", isOn: settings.eq.adaptiveQ)
-                .toggleStyle(.button)
+                .toggleStyle(AuroraButtonToggleStyle())
                 .controlSize(.small)
                 .disabled(!settings.wrappedValue.eq.isEnabled)
                 .opacity(settings.wrappedValue.eq.isEnabled ? 1 : 0.4)
@@ -190,9 +190,8 @@ struct EQWindowView: View {
             // where the curve is being drawn, so this is where "what does it
             // actually sound like without any of it" gets asked.
             Toggle("Bypass", isOn: $engine.isBypassed)
-                .toggleStyle(.button)
+                .toggleStyle(AuroraButtonToggleStyle(onColor: .orange))
                 .controlSize(.small)
-                .tint(.orange)
                 .keyboardShortcut("b", modifiers: [])
                 .disabled(!engine.status.isRunning)
                 .help("Both chains fall back to the dry signal, crossfaded so the "
@@ -348,7 +347,7 @@ struct EQWindowView: View {
                     // Shows the trim actually in force. Binding the slider to
                     // the manual value while auto-trim drives the audio meant
                     // the window disagreed with both the popover and the sound.
-                    Slider(value: Binding(
+                    AuroraSlider(value: Binding(
                         get: { Double(shownTrimDB) },
                         set: { settings.wrappedValue.inputTrimDB = Float($0) }),
                            in: Self.trimRange)
@@ -359,7 +358,7 @@ struct EQWindowView: View {
                                          ? Aurora.blue : .primary)
                         .frame(width: 56, alignment: .trailing)
                     Toggle("Auto", isOn: settings.autoTrim)
-                        .toggleStyle(.button)
+                        .toggleStyle(AuroraButtonToggleStyle())
                         .controlSize(.small)
                 }
                 // Between trim and output gain, where the EQ sits in the signal.
@@ -371,7 +370,7 @@ struct EQWindowView: View {
                 HStack(spacing: 8) {
                     Text("Gain").font(.caption).foregroundStyle(.secondary)
                         .frame(width: Self.rowLabelWidth, alignment: .leading)
-                    Slider(value: Binding(
+                    AuroraSlider(value: Binding(
                         get: { Double(settings.wrappedValue.outputGainDB) },
                         set: { settings.wrappedValue.outputGainDB = Float($0) }),
                            in: Self.gainRange)
