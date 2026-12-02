@@ -50,7 +50,9 @@ The user picked 1.
   `decodeIfPresent` and those defaults, so older settings and presets load
   unchanged. Persisted with the chain and its presets like every other EQ
   field.
-- **Bands outside the range are skipped.** A band whose frequency lies outside
+- **Bands outside the range are skipped.** *Changed after trying it: bands
+  stay on and the crossover decides what is heard, so a band dragged across a
+  line fades out instead of dropping out. The text below is the original.* A band whose frequency lies outside
   `[rangeLow, rangeHigh]` is excluded from the cascade, the same way a
   disabled band is, and drawn greyed. Widening the range brings it back.
 - **Audio.** With the range in use, LR4 crossovers split the signal, the EQ

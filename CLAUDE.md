@@ -683,8 +683,11 @@ snap to their edge within a sixth of an octave. A hard edge is impossible with
 any finite filter: a band's skirt always crosses the line, and the split only
 fades it, over about an octave.
 
-Bands outside the range drop out in `EQSettings.effectiveBands`, so kernel,
-curve, auto-trim, Match and export all agree. With the curve drawn ranged,
+Bands outside the range stay on. The crossover already keeps the EQ off the
+signal there, and dropping them made a dragged band jump out the moment it
+crossed a line; kept, it fades out through the crossover, and whatever of its
+skirt reaches inside the range is heard and drawn. Kernel, curve, auto-trim,
+Match and export all read the same network. With the curve drawn ranged,
 the composite is no longer a sum of dB: `EQCurveCache` keeps each band's complex
 response and adds through the crossover, because the sum depends on phase.
 Per-band colour fills stay unfaded. AutoEq export cannot express the fade and

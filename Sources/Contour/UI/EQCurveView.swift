@@ -66,7 +66,7 @@ final class EQCurveModel {
         points = cache.composite
         bandPoints = cache.bandMagnitudes
         if settings.isEnabled, settings.amount != 1 {
-            fullCache.rebuild(bands: settings.bandsInRange,
+            fullCache.rebuild(bands: settings.bands,
                               adaptiveQ: settings.adaptiveQ,
                               sampleRate: sampleRate,
                               range: settings.range)
@@ -87,7 +87,7 @@ final class EQCurveModel {
         points = cache.composite
         bandPoints = cache.bandMagnitudes
         if fullPoints != nil {
-            fullCache.update(bandAt: index, band: settings.bandsInRange[index],
+            fullCache.update(bandAt: index, band: settings.bands[index],
                              adaptiveQ: settings.adaptiveQ)
             fullPoints = fullCache.composite
         }
@@ -223,8 +223,7 @@ struct EQCurveView: View {
     private func drawBandCurves(_ context: inout GraphicsContext, geometry: EQGeometry) {
         let frequencies = model.frequencies
         guard settings.isEnabled else { return }
-        for (index, band) in settings.bands.enumerated()
-        where band.isEnabled && settings.range.contains(band.frequency) {
+        for (index, band) in settings.bands.enumerated() where band.isEnabled {
             guard index < model.bandPoints.count,
                   model.bandPoints[index].count == frequencies.count else { continue }
             var path = Path()
@@ -258,9 +257,6 @@ struct EQCurveView: View {
             guard band.isEnabled || isSelected else { continue }
 
             let center = position(of: band, geometry: geometry)
-            // Outside the range a band is not heard, so it reads as disabled,
-            // but stays grabbable so it can be dragged back in.
-            let isHeard = band.isEnabled && settings.range.contains(band.frequency)
             // One size, always. The selected handle used to swell by 20%, which
             // moved its edge under the pointer mid-drag.
             let circle = Path(ellipseIn: CGRect(x: center.x - handleRadius,
@@ -269,7 +265,7 @@ struct EQCurveView: View {
                                                 height: handleRadius * 2))
             let fill = colorBands ? BandColors.color(index) : Aurora.blue
             context.fill(circle,
-                         with: .color(isHeard
+                         with: .color(band.isEnabled
                                       ? fill.opacity(isSelected ? 1 : 0.75)
                                       : .secondary.opacity(0.3)))
             if isSelected {
@@ -277,10 +273,10 @@ struct EQCurveView: View {
             }
             let label = Text("\(index + 1)")
                 .font(.system(size: handleRadius * 1.2, weight: .bold))
-                .foregroundStyle(isHeard ? Color.white : Color.secondary)
+                .foregroundStyle(band.isEnabled ? Color.white : Color.secondary)
             context.drawLayer { layer in
                 // White on yellow or mint is unreadable without an edge.
-                if colorBands, isHeard {
+                if colorBands, band.isEnabled {
                     layer.addFilter(.shadow(color: .black.opacity(0.7), radius: 1))
                 }
                 layer.draw(label, at: center)

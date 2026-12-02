@@ -65,10 +65,13 @@ struct EQCurveRangeTests {
         return EQSettings(bands: bands, range: EQRange(low: 100, high: 20_000))
     }
 
-    @Test("A boost outside the range does not count toward trim")
-    func boostOutsideRangeIsIgnored() {
+    @Test("A boost outside the range counts toward trim only as far as it reaches in")
+    func boostOutsideRangeCountsOnlyInside() {
         let settings = boostedBelowRange
-        #expect(EQCurveCache.maximumBoostDB(settings: settings, sampleRate: sampleRate) < 0.5)
+        let ranged = EQCurveCache.maximumBoostDB(settings: settings, sampleRate: sampleRate)
+        // Measured 0.82 dB: the bell's skirt above the line, through the fade.
+        #expect(ranged > 0.3)
+        #expect(ranged < 2)
         var unranged = settings
         unranged.range = .full
         #expect(EQCurveCache.maximumBoostDB(settings: unranged, sampleRate: sampleRate) > 11)

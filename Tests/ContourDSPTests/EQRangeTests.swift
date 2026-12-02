@@ -48,19 +48,16 @@ struct EQRangeTests {
         #expect(tooHigh.low == 5_000)
     }
 
-    @Test("Bands outside the range are dropped from what is heard, not from what was set")
-    func bandsOutsideRangeAreDropped() {
+    @Test("Bands outside the range stay on; the crossover decides what is heard")
+    func bandsOutsideRangeStayOn() {
         var bands = EQBand.defaultBands
         bands[0].isEnabled = true             // low cut 40 Hz
         bands[2].gainDB = 6                   // bell 250 Hz
         var settings = EQSettings(bands: bands, range: EQRange(low: 100, high: 20_000))
-        #expect(!settings.effectiveBands[0].isEnabled)
-        #expect(settings.effectiveBands[2].isEnabled)
-        #expect(settings.bands[0].isEnabled)
-        #expect(!settings.bandsInRange[0].isEnabled)
+        #expect(settings.effectiveBands == settings.bands)
         settings.amount = 0.5
         #expect(settings.effectiveBands[2].gainDB == 3)
-        #expect(!settings.effectiveBands[0].isEnabled)
+        #expect(settings.effectiveBands[0].isEnabled)
     }
 
     @Test("Settings saved before the range existed load with it off")

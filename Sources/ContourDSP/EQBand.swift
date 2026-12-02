@@ -194,26 +194,19 @@ public struct EQSettings: Codable, Equatable, Sendable {
         self.range = range
     }
 
-    /// `bands` with every band outside `range` switched off. The bands keep
-    /// their own enabled flags, so widening the range brings them back.
-    public var bandsInRange: [EQBand] {
-        guard range.isActive else { return bands }
-        return bands.map { band in
-            guard !range.contains(band.frequency) else { return band }
-            var dropped = band
-            dropped.isEnabled = false
-            return dropped
-        }
-    }
-
-    /// The bands as heard: outside the range dropped, gains scaled by
-    /// `amount`. Everything that designs coefficients or measures the response
-    /// reads these; the editor and the curve's handles read `bands`, which hold
-    /// what was set.
+    /// The bands as heard: gains scaled by `amount`. Everything that designs
+    /// coefficients or measures the response reads these; the editor and the
+    /// curve's handles read `bands`, which hold what was set.
+    ///
+    /// Bands outside `range` stay in. The crossover already keeps the EQ off
+    /// the signal out there, so dropping them would add nothing but a jump the
+    /// moment a dragged band crossed a line. Kept, a band fades out through the
+    /// crossover as it leaves, and the part of its skirt reaching inside the
+    /// range is still heard and drawn.
     public var effectiveBands: [EQBand] {
         let scale = min(max(amount, Self.amountRange.lowerBound), Self.amountRange.upperBound)
-        guard scale != 1 else { return bandsInRange }
-        return bandsInRange.map { band in
+        guard scale != 1 else { return bands }
+        return bands.map { band in
             guard band.type.usesGain else { return band }
             var scaled = band
             scaled.gainDB *= scale
