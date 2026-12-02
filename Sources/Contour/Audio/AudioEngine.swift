@@ -364,6 +364,14 @@ final class AudioEngine {
         return interface.shortName
     }
 
+    /// The menu bar icon. With two output pairs it is the destination; on a
+    /// single stereo device the destination is hidden and meaningless, so the
+    /// icon is the device itself — headphones for External Headphones, the
+    /// model's own symbol for AirPods.
+    var menuBarSymbol: String {
+        supportsTwoChains ? destination.symbol : symbol(for: .a)
+    }
+
     func symbol(for chain: Chain) -> String {
         guard !supportsTwoChains, let interface else {
             return chain == .a ? "hifispeaker" : "headphones"

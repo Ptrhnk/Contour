@@ -52,7 +52,7 @@ enum ContourScenes {
             // `openWindow` to EQWindowPresenter — the status item's context menu
             // is AppKit and cannot reach the environment itself.
             MenuBarLabel(symbol: delegate.engine.status.isRunning
-                         ? delegate.engine.destination.symbol
+                         ? delegate.engine.menuBarSymbol
                          : "waveform.slash")
         }
         .menuBarExtraStyle(.window)
