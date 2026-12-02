@@ -61,13 +61,15 @@ final class EQCurveModel {
         self.sampleRate = sampleRate
         cache.rebuild(bands: settings.isEnabled ? settings.effectiveBands : [],
                       adaptiveQ: settings.adaptiveQ,
-                      sampleRate: sampleRate)
+                      sampleRate: sampleRate,
+                      range: settings.isEnabled ? settings.range : .full)
         points = cache.composite
         bandPoints = cache.bandMagnitudes
         if settings.isEnabled, settings.amount != 1 {
-            fullCache.rebuild(bands: settings.bands,
+            fullCache.rebuild(bands: settings.bandsInRange,
                               adaptiveQ: settings.adaptiveQ,
-                              sampleRate: sampleRate)
+                              sampleRate: sampleRate,
+                              range: settings.range)
             fullPoints = fullCache.composite
         } else {
             fullPoints = nil
@@ -85,7 +87,7 @@ final class EQCurveModel {
         points = cache.composite
         bandPoints = cache.bandMagnitudes
         if fullPoints != nil {
-            fullCache.update(bandAt: index, band: settings.bands[index],
+            fullCache.update(bandAt: index, band: settings.bandsInRange[index],
                              adaptiveQ: settings.adaptiveQ)
             fullPoints = fullCache.composite
         }

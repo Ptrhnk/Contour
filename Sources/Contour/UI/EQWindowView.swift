@@ -171,8 +171,7 @@ struct EQWindowView: View {
                 .opacity(settings.wrappedValue.eq.isEnabled ? 1 : 0.4)
                 .help(EQSection.matchHelp(
                     isOn: settings.wrappedValue.loudnessMatch,
-                    db: -EQCurveCache.averageGainDB(bands: settings.wrappedValue.eq.effectiveBands,
-                                                    adaptiveQ: settings.wrappedValue.eq.adaptiveQ,
+                    db: -EQCurveCache.averageGainDB(settings: settings.wrappedValue.eq,
                                                     sampleRate: engine.eqSampleRate)))
             Toggle("Adapt. Q", isOn: settings.eq.adaptiveQ)
                 .toggleStyle(AuroraButtonToggleStyle())

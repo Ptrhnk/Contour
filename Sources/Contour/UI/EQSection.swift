@@ -281,9 +281,7 @@ struct EQSection: View {
     }
 
     private var matchDB: Double {
-        -EQCurveCache.averageGainDB(bands: settings.eq.effectiveBands,
-                                    adaptiveQ: settings.eq.adaptiveQ,
-                                    sampleRate: sampleRate)
+        -EQCurveCache.averageGainDB(settings: settings.eq, sampleRate: sampleRate)
     }
 
     /// Independent of the EQ's on/off state, so toggling the EQ does not change
@@ -293,9 +291,7 @@ struct EQSection: View {
     }
 
     private var autoTrimDB: Float {
-        let boost = EQCurveCache.maximumBoostDB(bands: settings.eq.effectiveBands,
-                                                adaptiveQ: settings.eq.adaptiveQ,
-                                                sampleRate: sampleRate)
+        let boost = EQCurveCache.maximumBoostDB(settings: settings.eq, sampleRate: sampleRate)
         return Float(max(min(-boost, 0), Double(ChainSettings.trimRange.lowerBound)))
     }
 

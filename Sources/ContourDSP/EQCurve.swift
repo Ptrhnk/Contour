@@ -13,6 +13,12 @@ public final class EQCurveCache {
 
     /// One row per band, in dB. Drawn individually when bands are coloured.
     public private(set) var bandMagnitudes: [[Double]]
+    /// Each band's complex response, kept beside its dB row. With a range in
+    /// use the composite is no longer a sum of dB: the crossover adds the EQ'd
+    /// middle to the dry outside, and that sum depends on phase.
+    private var bandResponses: [[Complex]]
+    private var range = EQRange.full
+    private var crossover = RangeCrossover.off
     private var sampleRate: Double
     private let pointCount: Int
 
@@ -30,12 +36,20 @@ public final class EQCurveCache {
         }
         bandMagnitudes = Array(repeating: Array(repeating: 0, count: pointCount),
                                count: bandCount)
+        bandResponses = Array(repeating: Array(repeating: .one, count: pointCount),
+                              count: bandCount)
         composite = Array(repeating: 0, count: pointCount)
     }
 
-    /// Recomputes everything. Call on sample-rate change or a whole-preset load.
-    public func rebuild(bands: [EQBand], adaptiveQ: Bool, sampleRate: Double? = nil) {
+    /// Recomputes everything. Call on sample-rate change, a whole-preset load,
+    /// or a change of range.
+    public func rebuild(bands: [EQBand],
+                        adaptiveQ: Bool,
+                        sampleRate: Double? = nil,
+                        range: EQRange = .full) {
         if let sampleRate { self.sampleRate = sampleRate }
+        self.range = range
+        crossover = RangeCrossover.sections(for: range, sampleRate: self.sampleRate)
         for (index, band) in bands.enumerated() where index < bandMagnitudes.count {
             recompute(index, band: band, adaptiveQ: adaptiveQ)
         }
@@ -65,8 +79,16 @@ public final class EQCurveCache {
     public static func maximumBoostDB(bands: [EQBand],
                                       adaptiveQ: Bool,
                                       sampleRate: Double,
-                                      pointCount: Int = 96) -> Double {
+                                      pointCount: Int = 96,
+                                      range: EQRange = .full) -> Double {
         guard sampleRate > 0, !bands.isEmpty else { return 0 }
+        if range.isActive {
+            let magnitudes = networkMagnitudes(bands: bands, adaptiveQ: adaptiveQ,
+                                               sampleRate: sampleRate,
+                                               pointCount: pointCount, range: range)
+            let peak = magnitudes.filter(\.isFinite).max() ?? 1
+            return max(0, 20 * log10(peak))
+        }
         let coefficients = bands.map {
             EQDesign.coefficients(for: $0, sampleRate: sampleRate, adaptiveQ: adaptiveQ)
         }
@@ -100,8 +122,18 @@ public final class EQCurveCache {
     public static func averageGainDB(bands: [EQBand],
                                      adaptiveQ: Bool,
                                      sampleRate: Double,
-                                     pointCount: Int = 128) -> Double {
+                                     pointCount: Int = 128,
+                                     range: EQRange = .full) -> Double {
         guard sampleRate > 0, !bands.isEmpty else { return 0 }
+        if range.isActive {
+            let power = networkMagnitudes(bands: bands, adaptiveQ: adaptiveQ,
+                                          sampleRate: sampleRate,
+                                          pointCount: pointCount, range: range)
+                .filter(\.isFinite)
+                .reduce(0) { $0 + $1 * $1 }
+            let mean = power / Double(pointCount)
+            return mean > 0 ? 10 * log10(mean) : 0
+        }
         let coefficients = bands.map {
             EQDesign.coefficients(for: $0, sampleRate: sampleRate, adaptiveQ: adaptiveQ)
         }
@@ -125,6 +157,41 @@ public final class EQCurveCache {
         return 10 * log10(mean)
     }
 
+    /// Peak boost of a chain's EQ as heard: bands, Amount and range.
+    public static func maximumBoostDB(settings: EQSettings, sampleRate: Double) -> Double {
+        maximumBoostDB(bands: settings.effectiveBands, adaptiveQ: settings.adaptiveQ,
+                       sampleRate: sampleRate, range: settings.range)
+    }
+
+    /// Average gain of a chain's EQ as heard: bands, Amount and range.
+    public static func averageGainDB(settings: EQSettings, sampleRate: Double) -> Double {
+        averageGainDB(bands: settings.effectiveBands, adaptiveQ: settings.adaptiveQ,
+                      sampleRate: sampleRate, range: settings.range)
+    }
+
+    /// Linear magnitude of the whole ranged network on a log grid.
+    private static func networkMagnitudes(bands: [EQBand],
+                                          adaptiveQ: Bool,
+                                          sampleRate: Double,
+                                          pointCount: Int,
+                                          range: EQRange) -> [Double] {
+        let coefficients = bands.map {
+            EQDesign.coefficients(for: $0, sampleRate: sampleRate, adaptiveQ: adaptiveQ)
+        }
+        let crossover = RangeCrossover.sections(for: range, sampleRate: sampleRate)
+        let logLow = log10(20.0)
+        let logHigh = log10(min(20_000.0, sampleRate / 2 * 0.99))
+        return (0..<pointCount).map { index in
+            let t = Double(index) / Double(pointCount - 1)
+            let normalized = pow(10, logLow + t * (logHigh - logLow)) / sampleRate
+            let eq = coefficients.reduce(Complex.one) {
+                $0 * $1.response(atNormalizedFrequency: normalized)
+            }
+            return RangeCrossover.response(sections: crossover, eq: eq,
+                                           normalizedFrequency: normalized).magnitude
+        }
+    }
+
     private func recompute(_ index: Int, band: EQBand, adaptiveQ: Bool) {
         let coefficients = EQDesign.coefficients(for: band,
                                                  sampleRate: sampleRate,
@@ -133,14 +200,28 @@ public final class EQCurveCache {
         for (point, frequency) in frequencies.enumerated() {
             guard frequency < nyquist else {
                 bandMagnitudes[index][point] = 0
+                bandResponses[index][point] = .one
                 continue
             }
             let db = coefficients.magnitudeDB(atNormalizedFrequency: frequency / sampleRate)
             bandMagnitudes[index][point] = db.isFinite ? db : -120
+            bandResponses[index][point] =
+                coefficients.response(atNormalizedFrequency: frequency / sampleRate)
         }
     }
 
     private func sum() {
+        if range.isActive {
+            composite = frequencies.enumerated().map { point, frequency in
+                guard frequency < sampleRate / 2 else { return 0 }
+                let eq = bandResponses.reduce(Complex.one) { $0 * $1[point] }
+                let total = RangeCrossover.response(sections: crossover, eq: eq,
+                                                    normalizedFrequency: frequency / sampleRate)
+                let db = 20 * log10(total.magnitude)
+                return db.isFinite ? db : -120
+            }
+            return
+        }
         let count = vDSP_Length(pointCount)
         var total = [Double](repeating: 0, count: pointCount)
         for row in bandMagnitudes {
