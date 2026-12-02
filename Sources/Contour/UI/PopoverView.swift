@@ -371,19 +371,16 @@ private struct ChainSection: View {
 
             HStack(spacing: 8) {
                 Text("Gain").font(.caption).foregroundStyle(.secondary)
-                AuroraSlider(value: gain, in: Self.gainRange).controlSize(.small)
-                    .onDoubleClick { gain.wrappedValue = 0 }
-                // Click the readout to return to unity — the fastest way back to
-                // a known level after chasing a match by ear.
-                Button(Format.db(engine.settings(for: chain).outputGainDB)) {
-                    var updated = engine.settings(for: chain)
-                    updated.outputGainDB = 0
-                    engine.setSettings(updated, for: chain)
-                }
-                .buttonStyle(.plain)
-                .font(.caption.monospacedDigit())
-                .frame(width: 52, alignment: .trailing)
-                .help("Click to reset to 0 dB")
+                // Double-click the slider to return to unity — the fastest way
+                // back to a known level after chasing a match by ear.
+                AuroraSlider(value: gain, in: Self.gainRange, defaultValue: 0)
+                    .controlSize(.small)
+                EditableReadout(text: Format.db(engine.settings(for: chain).outputGainDB),
+                                value: gain.wrappedValue,
+                                range: Self.gainRange) { gain.wrappedValue = $0 }
+                    .font(.caption.monospacedDigit())
+                    .frame(width: 52, alignment: .trailing)
+                    .help("Double-click to type a value. Double-click the slider to reset to 0 dB.")
             }
 
             Divider()

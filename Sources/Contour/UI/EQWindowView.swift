@@ -349,13 +349,18 @@ struct EQWindowView: View {
                     AuroraSlider(value: Binding(
                         get: { Double(shownTrimDB) },
                         set: { settings.wrappedValue.inputTrimDB = Float($0) }),
-                           in: Self.trimRange)
+                           in: Self.trimRange, defaultValue: 0)
                         .disabled(settings.wrappedValue.autoTrim)
-                    Text(String(format: "%.1f dB", shownTrimDB))
+                    EditableReadout(text: String(format: "%.1f dB", shownTrimDB),
+                                    value: Double(shownTrimDB),
+                                    range: Self.trimRange) {
+                        settings.wrappedValue.inputTrimDB = Float($0)
+                    }
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(settings.wrappedValue.autoTrim
                                          ? Aurora.blue : .primary)
                         .frame(width: 56, alignment: .trailing)
+                        .disabled(settings.wrappedValue.autoTrim)
                     Toggle("Auto", isOn: settings.autoTrim)
                         .toggleStyle(AuroraButtonToggleStyle())
                         .controlSize(.small)
@@ -372,9 +377,12 @@ struct EQWindowView: View {
                     AuroraSlider(value: Binding(
                         get: { Double(settings.wrappedValue.outputGainDB) },
                         set: { settings.wrappedValue.outputGainDB = Float($0) }),
-                           in: Self.gainRange)
-                        .onDoubleClick { settings.wrappedValue.outputGainDB = 0 }
-                    Text(Format.db(settings.wrappedValue.outputGainDB))
+                           in: Self.gainRange, defaultValue: 0)
+                    EditableReadout(text: Format.db(settings.wrappedValue.outputGainDB),
+                                    value: Double(settings.wrappedValue.outputGainDB),
+                                    range: Self.gainRange) {
+                        settings.wrappedValue.outputGainDB = Float($0)
+                    }
                         .font(.caption.monospacedDigit())
                         .frame(width: 56, alignment: .trailing)
                 }
