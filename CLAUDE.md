@@ -688,9 +688,26 @@ curve, auto-trim, Match and export all agree. With the curve drawn ranged,
 the composite is no longer a sum of dB: `EQCurveCache` keeps each band's complex
 response and adds through the crossover, because the sum depends on phase.
 Per-band colour fills stay unfaded. AutoEq export cannot express the fade and
-says so. With both lines on their edges, or the EQ off, the splitter ramps to
-passthrough and then goes idle, costing nothing; a range in use costs about as
-much again as the ten bands.
+says so. With both lines on their edges, or the EQ off, the splitter fades out
+and then goes idle, costing nothing; a range in use costs about as much again
+as the ten bands.
+
+Each side switches on and off as a ~21 ms linear crossfade of signals, with its
+filters already at their real settings. Line moves ramp the coefficients by
+hand every 32 frames. Two vDSP findings forced that, both measured in
+`RangeSplitterTests`:
+
+- `vDSP_biquadm_SetTargetsDoubleD` on a **Double** setup does not ramp. It lands
+  on the target at the next sample, whatever rate and threshold say. Switching
+  the range at 200 Hz jumped by ~0.9. `EQKernel` uses the same call, so band
+  edits and EQ on/off snap too, despite the ramp described below.
+- `vDSP_biquadm_SetCoefficientsDoubleD` **clears the filter history**.
+  Re-applying identical coefficients mid-signal jumped by 0.24 on a 0.5 sine.
+  It is used only right after a deliberate reset.
+
+Crossovers at or above `EQDesign.maximumNormalizedFrequency` count as off. At
+16 or 24 kHz, the rates a headset drops to in call mode, a high line at 17 kHz
+would otherwise build an unstable section with finite coefficients.
 
 **Curve display:** cache each band's magnitude on a fixed ~256-point
 log-frequency grid in dB; the composite is their sum because dB adds. Dragging
@@ -930,7 +947,7 @@ Sources/Contour/
 Tests/ContourDSPTests/            swift-testing (XCTest is unavailable, below)
 ```
 
-Run the tests with `swift test`, using the flags under Build. 94 tests, all passing.
+Run the tests with `swift test`, using the flags under Build. 99 tests, all passing.
 
 ---
 

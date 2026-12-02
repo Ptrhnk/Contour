@@ -89,6 +89,58 @@ struct RangeSplitterTests {
         #expect(left == [Float](repeating: 0.25, count: block))
     }
 
+    private func largestStep(_ samples: [Float]) -> Float {
+        zip(samples, samples.dropFirst()).map { abs($1 - $0) }.max() ?? 0
+    }
+
+    // 200 Hz at 0.5 moves at most ~0.013 per sample. The switch lands at frame
+    // 4608, which is not a whole number of 200 Hz cycles.
+    @Test("Switching on mid-cycle at a low frequency does not click")
+    func switchOnLowFrequencyIsSmooth() {
+        let splitter = RangeSplitter(maximumFrames: block)
+        let (_, before) = run(splitter, frequency: 200, seconds: 0.1)
+        splitter.setTargets(RangeCrossover.sections(for: EQRange(low: 100, high: 5_000),
+                                                    sampleRate: sampleRate))
+        let (_, after) = run(splitter, frequency: 200, seconds: 0.1, startFrame: before.count)
+        #expect(largestStep(before + after) < 0.03)
+    }
+
+    @Test("Switching off mid-cycle at a low frequency does not click")
+    func switchOffLowFrequencyIsSmooth() {
+        let splitter = RangeSplitter(maximumFrames: block)
+        splitter.setTargets(RangeCrossover.sections(for: EQRange(low: 100, high: 5_000),
+                                                    sampleRate: sampleRate))
+        let (_, before) = run(splitter, frequency: 200, seconds: 0.5)
+        splitter.setTargets(RangeCrossover.off)
+        let (_, after) = run(splitter, frequency: 200, seconds: 0.5, startFrame: before.count)
+        #expect(largestStep(Array(before.suffix(4_800)) + after) < 0.03)
+    }
+
+    @Test("Moving a line while playing does not jump")
+    func movingLineIsSmooth() {
+        let splitter = RangeSplitter(maximumFrames: block)
+        splitter.setTargets(RangeCrossover.sections(for: EQRange(low: 100, high: 5_000),
+                                                    sampleRate: sampleRate))
+        let (_, before) = run(splitter, frequency: 200, seconds: 0.5)
+        splitter.setTargets(RangeCrossover.sections(for: EQRange(low: 400, high: 5_000),
+                                                    sampleRate: sampleRate))
+        let (_, after) = run(splitter, frequency: 200, seconds: 0.2, startFrame: before.count)
+        #expect(largestStep(Array(before.suffix(4_800)) + after) < 0.03)
+    }
+
+    // 1 kHz at 0.5 moves at most ~0.065 per sample.
+    @Test("Bringing in the second line while playing does not jump")
+    func secondSideIsSmooth() {
+        let splitter = RangeSplitter(maximumFrames: block)
+        splitter.setTargets(RangeCrossover.sections(for: EQRange(low: 100, high: 20_000),
+                                                    sampleRate: sampleRate))
+        let (_, before) = run(splitter, frequency: 1_000, seconds: 0.5)
+        splitter.setTargets(RangeCrossover.sections(for: EQRange(low: 100, high: 4_000),
+                                                    sampleRate: sampleRate))
+        let (_, after) = run(splitter, frequency: 1_000, seconds: 0.2, startFrame: before.count)
+        #expect(largestStep(Array(before.suffix(4_800)) + after) < 0.08)
+    }
+
     @Test("Switching on from idle does not click")
     func resumeFromIdleIsSmooth() {
         let splitter = RangeSplitter(maximumFrames: block)

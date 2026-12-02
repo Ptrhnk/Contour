@@ -40,8 +40,13 @@ public enum RangeCrossover {
 
     public static func sections(for range: EQRange, sampleRate: Double) -> [BiquadCoefficients] {
         guard range.isActive, sampleRate > 0 else { return off }
+        // At or past Nyquist an RBJ section goes unstable while its
+        // coefficients stay finite. A headset in call mode runs at 16 or 24 kHz,
+        // where a high line at 17 kHz puts its crossover there, so a side that
+        // cannot be built is treated as off.
+        let limit = sampleRate * EQDesign.maximumNormalizedFrequency
         var sections = off
-        if range.isLowActive {
+        if range.isLowActive, range.lowCrossover < limit {
             let w0 = 2 * Double.pi * range.lowCrossover / sampleRate
             let lowPass = EQDesign.lowPass(w0: w0, q: q)
             let highPass = EQDesign.highPass(w0: w0, q: q)
@@ -50,7 +55,7 @@ public enum RangeCrossover {
             sections[3] = highPass
             sections[4] = highPass
         }
-        if range.isHighActive {
+        if range.isHighActive, range.highCrossover < limit {
             let w0 = 2 * Double.pi * range.highCrossover / sampleRate
             let lowPass = EQDesign.lowPass(w0: w0, q: q)
             let highPass = EQDesign.highPass(w0: w0, q: q)

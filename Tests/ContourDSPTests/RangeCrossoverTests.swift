@@ -79,6 +79,19 @@ struct RangeCrossoverTests {
         #expect(sections[3] != .identity)
     }
 
+    @Test("Stays stable at the low rates a Bluetooth headset can drop to",
+          arguments: [16_000.0, 24_000.0])
+    func staysStableAtLowSampleRates(rate: Double) {
+        for high in [12_000.0, 15_000, 17_000, 19_000] {
+            let sections = RangeCrossover.sections(for: EQRange(low: 20, high: high),
+                                                   sampleRate: rate)
+            for section in sections {
+                #expect(abs(section.a2) < 1)
+                #expect(abs(section.a1) < 1 + section.a2)
+            }
+        }
+    }
+
     @Test("A disabled EQ asks for the full range, which builds no split")
     func disabledEQHasNoSplit() {
         #expect(RangeCrossover.sections(for: .full, sampleRate: sampleRate) == RangeCrossover.off)
