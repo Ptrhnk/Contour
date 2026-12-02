@@ -45,6 +45,7 @@ struct PopoverView: View {
         .frame(width: 420)
         .tint(Aurora.blue)
         .contourWindowBackground()
+        .panelCorners()
         .onAppear {
             engine.beginObservingMeters()
             engine.refreshEnvironment()
