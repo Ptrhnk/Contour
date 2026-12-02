@@ -87,6 +87,7 @@ struct EQSection: View {
                     settings.eq.bands[index].gainDB = 0
                 }
             }
+            .buttonStyle(AuroraButtonStyle())
             .controlSize(.small)
             .disabled(!settings.eq.isEnabled
                       || settings.eq.bands.allSatisfy { $0.gainDB == 0 })

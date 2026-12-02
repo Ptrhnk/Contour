@@ -59,6 +59,34 @@ private struct AuroraToggleButton: View {
     }
 }
 
+/// A one-shot button drawn like an `AuroraButtonToggleStyle` toggle that is off,
+/// so actions such as Flatten sit in a row of toggles without looking foreign.
+struct AuroraButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        AuroraActionButton(configuration: configuration)
+    }
+}
+
+private struct AuroraActionButton: View {
+    let configuration: ButtonStyleConfiguration
+    @Environment(\.controlSize) private var controlSize
+    @Environment(\.isEnabled) private var isEnabled
+
+    private var isSmall: Bool { controlSize == .small || controlSize == .mini }
+
+    var body: some View {
+        configuration.label
+            .font(.system(size: isSmall ? 11 : 13))
+            .padding(.horizontal, isSmall ? 7 : 9)
+            .frame(minHeight: isSmall ? 19 : 22)
+            .background(Color.primary.opacity(configuration.isPressed ? 0.28 : 0.16),
+                        in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+            .foregroundStyle(Color.primary)
+            .contentShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+            .opacity(isEnabled ? 1 : 0.5)
+    }
+}
+
 /// A checkbox that fills with the aurora blue. Replaces `.toggleStyle(.checkbox)`.
 struct AuroraCheckboxToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {

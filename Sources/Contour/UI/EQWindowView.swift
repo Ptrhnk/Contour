@@ -159,6 +159,8 @@ struct EQWindowView: View {
                     settings.wrappedValue.eq.bands[index].gainDB = 0
                 }
             }
+            .buttonStyle(AuroraButtonStyle())
+            .controlSize(.small)
             .disabled(!settings.wrappedValue.eq.isEnabled
                       || settings.wrappedValue.eq.bands.allSatisfy { $0.gainDB == 0 })
             .opacity(settings.wrappedValue.eq.isEnabled ? 1 : 0.4)
