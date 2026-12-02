@@ -88,18 +88,34 @@ struct AuroraCheckboxToggleStyle: ToggleStyle {
 /// A horizontal slider filled with the aurora blue. Replaces `Slider`.
 ///
 /// Clicking anywhere on the track jumps there and keeps tracking the drag,
-/// which is what `NSSlider` does. `.onDoubleClick` still works on it: the
-/// catcher only takes the second click of a double click.
+/// which is what `NSSlider` does. With a `defaultValue`, a double-click
+/// anywhere on it, the handle included, resets to that value.
+///
+/// The double-click is read from the drag gesture's own mouse-down rather than
+/// from an AppKit overlay: an overlay above a SwiftUI control missed clicks on
+/// the handle.
 struct AuroraSlider: View {
     @Binding var value: Double
     let range: ClosedRange<Double>
+    var defaultValue: Double?
 
     @Environment(\.controlSize) private var controlSize
     @Environment(\.isEnabled) private var isEnabled
+    @State private var isTracking = false
+    /// Set by a reset, so the rest of that click does not drag the value away.
+    @State private var ignoresDrag = false
 
-    init(value: Binding<Double>, in range: ClosedRange<Double>) {
+    init(value: Binding<Double>, in range: ClosedRange<Double>, defaultValue: Double? = nil) {
         _value = value
         self.range = range
+        self.defaultValue = defaultValue
+    }
+
+    /// `clickCount` is only defined on mouse events; asking any other event
+    /// raises.
+    private var isDoubleClick: Bool {
+        guard let event = NSApp.currentEvent, event.type == .leftMouseDown else { return false }
+        return event.clickCount == 2
     }
 
     private var thumb: CGFloat { controlSize == .small || controlSize == .mini ? 12 : 16 }
@@ -130,8 +146,20 @@ struct AuroraSlider: View {
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { drag in
+                        if !isTracking {
+                            isTracking = true
+                            if let defaultValue, isDoubleClick {
+                                value = defaultValue
+                                ignoresDrag = true
+                            }
+                        }
+                        guard !ignoresDrag else { return }
                         let t = Double(min(max((drag.location.x - thumb / 2) / usable, 0), 1))
                         value = range.lowerBound + t * (range.upperBound - range.lowerBound)
+                    }
+                    .onEnded { _ in
+                        isTracking = false
+                        ignoresDrag = false
                     })
         }
         .frame(height: thumb + 4)

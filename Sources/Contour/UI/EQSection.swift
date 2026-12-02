@@ -305,13 +305,16 @@ struct EQSection: View {
                 .frame(width: Self.rowLabelWidth, alignment: .leading)
             AuroraSlider(value: Binding(get: { Double(shownTrimDB) },
                                   set: { settings.inputTrimDB = Float($0) }),
-                   in: Self.trimRange)
+                   in: Self.trimRange, defaultValue: 0)
                 .controlSize(.small)
                 .disabled(settings.autoTrim)
-            Text(String(format: "%.1f dB", shownTrimDB))
+            EditableReadout(text: String(format: "%.1f dB", shownTrimDB),
+                            value: Double(shownTrimDB),
+                            range: Self.trimRange) { settings.inputTrimDB = Float($0) }
                 .font(.caption.monospacedDigit())
                 .frame(width: 52, alignment: .trailing)
                 .foregroundStyle(settings.autoTrim ? Aurora.blue : .primary)
+                .disabled(settings.autoTrim)
             // Sticky: trim follows −(peak boost) on every EQ move, up as well as
             // down. Boosts raise peak level, and attenuating digitally before
             // the DAC is free — make the level back up on the hardware knob.
@@ -335,19 +338,21 @@ struct EQAmountRow: View {
             Text("Amount").font(.caption).foregroundStyle(.secondary)
                 .frame(width: labelWidth, alignment: .leading)
             AuroraSlider(value: Binding(get: { amount }, set: { amount = Self.snapped($0) }),
-                   in: EQSettings.amountRange)
-                .onDoubleClick { amount = 1 }
+                   in: EQSettings.amountRange, defaultValue: 1)
             // Accent while not at 100%, so a scaled curve is never mistaken for
             // the one drawn.
-            Button(String(format: "%.0f%%", amount * 100)) { amount = 1 }
-                .buttonStyle(.plain)
+            EditableReadout(text: String(format: "%.0f%%", amount * 100),
+                            value: amount * 100,
+                            range: (EQSettings.amountRange.lowerBound * 100)...(
+                                EQSettings.amountRange.upperBound * 100),
+                            format: "%.0f") { amount = $0 / 100 }
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(amount == 1 ? Color.primary : Aurora.blue)
                 .frame(width: valueWidth, alignment: .trailing)
         }
         .help("How much of the curve is applied. Scales every bell and shelf; "
-              + "cuts and notches stay at full strength. Double-click the slider or click "
-              + "the value to reset to 100%.")
+              + "cuts and notches stay at full strength. Double-click the slider to reset "
+              + "to 100%, or the value to type one.")
     }
 
     /// Whole percent, with a detent at 100% so the curve as drawn is easy to
