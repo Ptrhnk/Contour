@@ -177,25 +177,43 @@ public struct EQSettings: Codable, Equatable, Sendable {
     /// shallower. Cuts and notches have no gain and stay at full strength.
     public var amount: Double
 
+    /// The frequencies the curve is confined to. `.full` is off.
+    public var range: EQRange
+
     public static let amountRange: ClosedRange<Double> = 0...1.5
 
     public init(isEnabled: Bool = true,
                 bands: [EQBand] = EQBand.defaultBands,
                 adaptiveQ: Bool = false,
-                amount: Double = 1) {
+                amount: Double = 1,
+                range: EQRange = .full) {
         self.isEnabled = isEnabled
         self.bands = bands
         self.adaptiveQ = adaptiveQ
         self.amount = amount
+        self.range = range
     }
 
-    /// The bands as heard: gains scaled by `amount`. Everything that designs
-    /// coefficients or measures the response reads these; the editor and the
-    /// curve's handles read `bands`, which hold what was set.
+    /// `bands` with every band outside `range` switched off. The bands keep
+    /// their own enabled flags, so widening the range brings them back.
+    public var bandsInRange: [EQBand] {
+        guard range.isActive else { return bands }
+        return bands.map { band in
+            guard !range.contains(band.frequency) else { return band }
+            var dropped = band
+            dropped.isEnabled = false
+            return dropped
+        }
+    }
+
+    /// The bands as heard: outside the range dropped, gains scaled by
+    /// `amount`. Everything that designs coefficients or measures the response
+    /// reads these; the editor and the curve's handles read `bands`, which hold
+    /// what was set.
     public var effectiveBands: [EQBand] {
         let scale = min(max(amount, Self.amountRange.lowerBound), Self.amountRange.upperBound)
-        guard scale != 1 else { return bands }
-        return bands.map { band in
+        guard scale != 1 else { return bandsInRange }
+        return bandsInRange.map { band in
             guard band.type.usesGain else { return band }
             var scaled = band
             scaled.gainDB *= scale
@@ -204,7 +222,7 @@ public struct EQSettings: Codable, Equatable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case isEnabled, bands, adaptiveQ, amount
+        case isEnabled, bands, adaptiveQ, amount, range
     }
 
     /// Normalises the band count on the way in, which covers saved chain
@@ -216,5 +234,6 @@ public struct EQSettings: Codable, Equatable, Sendable {
             try container.decodeIfPresent([EQBand].self, forKey: .bands) ?? [])
         adaptiveQ = try container.decodeIfPresent(Bool.self, forKey: .adaptiveQ) ?? false
         amount = try container.decodeIfPresent(Double.self, forKey: .amount) ?? 1
+        range = (try container.decodeIfPresent(EQRange.self, forKey: .range) ?? .full).clamped()
     }
 }
