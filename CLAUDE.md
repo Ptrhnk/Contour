@@ -671,6 +671,27 @@ curve at full strength is drawn dashed for the handles to sit on.
 clipped back to ±15. AutoEq import resets it to 100%, as it does Adapt. Q;
 export writes the scaled curve, since that is what is heard.
 
+**Range** confines the EQ to the frequencies between two lines dragged on the
+curve, in `EQSettings.range` (`EQRange`). A three-way Linkwitz-Riley split
+(`RangeCrossover` design, `RangeSplitter` realtime) wraps the EQ cascade inside
+`ChainEQ`: low and high parts bypass it, the middle goes through it, the three
+are summed. LR4 low-pass plus high-pass is exactly a 2nd-order allpass, so the
+low part runs through that allpass and a flat EQ sums flat. Crossovers sit half
+an octave *inside* each line, so the curve is mostly back to 0 dB at the line
+rather than half-applied there; the lines stay at least two octaves apart, and
+snap to their edge within a sixth of an octave. A hard edge is impossible with
+any finite filter: a band's skirt always crosses the line, and the split only
+fades it, over about an octave.
+
+Bands outside the range drop out in `EQSettings.effectiveBands`, so kernel,
+curve, auto-trim, Match and export all agree. With the curve drawn ranged,
+the composite is no longer a sum of dB: `EQCurveCache` keeps each band's complex
+response and adds through the crossover, because the sum depends on phase.
+Per-band colour fills stay unfaded. AutoEq export cannot express the fade and
+says so. With both lines on their edges, or the EQ off, the splitter ramps to
+passthrough and then goes idle, costing nothing; a range in use costs about as
+much again as the ten bands.
+
 **Curve display:** cache each band's magnitude on a fixed ~256-point
 log-frequency grid in dB; the composite is their sum because dB adds. Dragging
 band 4 recomputes only band 4, then one `vDSP_vadd`. SwiftUI `Canvas`, 30 fps
@@ -882,6 +903,9 @@ Sources/ContourDSP/               pure DSP, no UI, no Core Audio — unit tested
   EQBand.swift                    band model, defaults, EQSettings
   EQDesign.swift                  Orfanidis peaking + RBJ cookbook
   EQCurve.swift                   cached per-band dB grid, composite via vDSP
+  EQRange.swift                   the two range lines, clamping and snapping
+  RangeCrossover.swift            LR4 three-way split design + its response
+  RangeSplitter.swift             realtime split around the EQ, idle when off
   EQKernel.swift                  vDSP_biquadmD cascade, ramped targets
   AutoEqCatalog.swift             AutoEq's index: parsing, curve URLs, search
 Sources/Contour/
@@ -906,7 +930,7 @@ Sources/Contour/
 Tests/ContourDSPTests/            swift-testing (XCTest is unavailable, below)
 ```
 
-Run the tests with `swift test`, using the flags under Build. 69 tests, all passing.
+Run the tests with `swift test`, using the flags under Build. 94 tests, all passing.
 
 ---
 

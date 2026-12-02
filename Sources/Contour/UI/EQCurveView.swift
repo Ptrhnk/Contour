@@ -103,6 +103,7 @@ struct EQCurveView: View {
     @AppStorage(BandColors.storageKey) private var colorBands = false
 
     @State private var draggingBand: Int?
+    @State private var draggingLine: RangeSide?
     /// The band's values and the cursor position when the drag began. Everything
     /// moves by an offset from these, so grabbing a handle off-centre does not
     /// snap it under the cursor.
@@ -147,9 +148,11 @@ struct EQCurveView: View {
 
     private func draw(_ context: inout GraphicsContext, geometry: EQGeometry) {
         drawGrid(&context, geometry: geometry)
+        drawRangeShade(&context, geometry: geometry)
         if colorBands { drawBandCurves(&context, geometry: geometry) }
         drawFullCurve(&context, geometry: geometry)
         drawCurve(&context, geometry: geometry)
+        drawRangeLines(&context, geometry: geometry)
         drawHandles(&context, geometry: geometry)
     }
 
@@ -220,7 +223,8 @@ struct EQCurveView: View {
     private func drawBandCurves(_ context: inout GraphicsContext, geometry: EQGeometry) {
         let frequencies = model.frequencies
         guard settings.isEnabled else { return }
-        for (index, band) in settings.bands.enumerated() where band.isEnabled {
+        for (index, band) in settings.bands.enumerated()
+        where band.isEnabled && settings.range.contains(band.frequency) {
             guard index < model.bandPoints.count,
                   model.bandPoints[index].count == frequencies.count else { continue }
             var path = Path()
@@ -254,6 +258,9 @@ struct EQCurveView: View {
             guard band.isEnabled || isSelected else { continue }
 
             let center = position(of: band, geometry: geometry)
+            // Outside the range a band is not heard, so it reads as disabled,
+            // but stays grabbable so it can be dragged back in.
+            let isHeard = band.isEnabled && settings.range.contains(band.frequency)
             // One size, always. The selected handle used to swell by 20%, which
             // moved its edge under the pointer mid-drag.
             let circle = Path(ellipseIn: CGRect(x: center.x - handleRadius,
@@ -262,7 +269,7 @@ struct EQCurveView: View {
                                                 height: handleRadius * 2))
             let fill = colorBands ? BandColors.color(index) : Aurora.blue
             context.fill(circle,
-                         with: .color(band.isEnabled
+                         with: .color(isHeard
                                       ? fill.opacity(isSelected ? 1 : 0.75)
                                       : .secondary.opacity(0.3)))
             if isSelected {
@@ -270,15 +277,68 @@ struct EQCurveView: View {
             }
             let label = Text("\(index + 1)")
                 .font(.system(size: handleRadius * 1.2, weight: .bold))
-                .foregroundStyle(band.isEnabled ? Color.white : Color.secondary)
+                .foregroundStyle(isHeard ? Color.white : Color.secondary)
             context.drawLayer { layer in
                 // White on yellow or mint is unreadable without an edge.
-                if colorBands, band.isEnabled {
+                if colorBands, isHeard {
                     layer.addFilter(.shadow(color: .black.opacity(0.7), radius: 1))
                 }
                 layer.draw(label, at: center)
             }
         }
+    }
+
+    /// Dims what lies outside the range, where the EQ does not reach.
+    private func drawRangeShade(_ context: inout GraphicsContext, geometry: EQGeometry) {
+        let lowX = geometry.x(frequency: settings.range.low)
+        let highX = geometry.x(frequency: settings.range.high)
+        let shade = GraphicsContext.Shading.color(.primary.opacity(0.06))
+        let height = geometry.size.height
+        if lowX > 0 {
+            context.fill(Path(CGRect(x: 0, y: 0, width: lowX, height: height)), with: shade)
+        }
+        if highX < geometry.size.width {
+            context.fill(Path(CGRect(x: highX, y: 0, width: geometry.size.width - highX,
+                                     height: height)),
+                         with: shade)
+        }
+    }
+
+    /// The two range lines, each with a grip. A line on its edge keeps its grip
+    /// fully inside the view, so the range can be found and dragged at all.
+    private func drawRangeLines(_ context: inout GraphicsContext, geometry: EQGeometry) {
+        let width = geometry.size.width, height = geometry.size.height
+        for side in [RangeSide.low, .high] {
+            let frequency = side == .low ? settings.range.low : settings.range.high
+            let x = min(max(geometry.x(frequency: frequency), 0.75), width - 0.75)
+            var line = Path()
+            line.move(to: CGPoint(x: x, y: 0))
+            line.addLine(to: CGPoint(x: x, y: height))
+            let isDragging = draggingLine == side
+            context.stroke(line, with: .color(.primary.opacity(isDragging ? 0.7 : 0.45)),
+                           lineWidth: 1.5)
+
+            let gripX = min(max(x, 3), width - 3)
+            let grip = Path(roundedRect: CGRect(x: gripX - 3, y: height / 2 - 8,
+                                                width: 6, height: 16),
+                            cornerRadius: 3)
+            context.fill(grip, with: .color(.primary.opacity(isDragging ? 0.8 : 0.55)))
+
+            if isDragging {
+                let label = Text(Self.frequencyLabel(frequency))
+                    .font(.system(size: 10, weight: .medium).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                let anchor: UnitPoint = side == .low ? .leading : .trailing
+                let labelX = side == .low ? gripX + 7 : gripX - 7
+                context.draw(label, at: CGPoint(x: labelX, y: 10), anchor: anchor)
+            }
+        }
+    }
+
+    private static func frequencyLabel(_ frequency: Double) -> String {
+        frequency < 1_000
+            ? "\(Int(frequency.rounded())) Hz"
+            : String(format: "%.1f kHz", frequency / 1_000)
     }
 
     private func position(of band: EQBand, geometry: EQGeometry) -> CGPoint {
@@ -302,11 +362,41 @@ struct EQCurveView: View {
         return best.index
     }
 
+    /// The range line a drag starting here should move, if any. A band handle
+    /// right under the pointer wins, so a band sitting on a line stays reachable.
+    private func rangeLine(at location: CGPoint, geometry: EQGeometry) -> RangeSide? {
+        if let band = nearestBand(to: location, geometry: geometry) {
+            let center = position(of: settings.bands[band], geometry: geometry)
+            if hypot(center.x - location.x, center.y - location.y) <= handleRadius {
+                return nil
+            }
+        }
+        let width = geometry.size.width
+        let lowX = min(max(geometry.x(frequency: settings.range.low), 0), width)
+        let highX = min(max(geometry.x(frequency: settings.range.high), 0), width)
+        let lowDistance = abs(location.x - lowX)
+        let highDistance = abs(location.x - highX)
+        let reach: CGFloat = 8
+        guard min(lowDistance, highDistance) <= reach else { return nil }
+        return lowDistance <= highDistance ? .low : .high
+    }
+
     private func dragGesture(_ geometry: EQGeometry) -> some Gesture {
         // A few points of slop: below this it is a click, not a drag.
         DragGesture(minimumDistance: 4)
             .onChanged { value in
                 let modifiers = NSEvent.modifierFlags
+                if draggingBand == nil, draggingLine == nil,
+                   let line = rangeLine(at: value.startLocation, geometry: geometry) {
+                    draggingLine = line
+                }
+                if let line = draggingLine {
+                    let frequency = geometry.frequency(x: value.location.x)
+                    settings.range = line == .low
+                        ? settings.range.movingLow(to: frequency)
+                        : settings.range.movingHigh(to: frequency)
+                    return
+                }
                 if draggingBand == nil {
                     // Grab the nearest handle, or fall back to the selected one
                     // so a drag in empty space still does something predictable.
@@ -348,6 +438,7 @@ struct EQCurveView: View {
             }
             .onEnded { _ in
                 draggingBand = nil
+                draggingLine = nil
                 dragAnchor = nil
             }
     }
@@ -359,4 +450,8 @@ struct EQCurveView: View {
     private func clampGain(_ value: Double) -> Double {
         min(max(value, EQBand.gainRange.lowerBound), EQBand.gainRange.upperBound)
     }
+}
+
+private enum RangeSide {
+    case low, high
 }

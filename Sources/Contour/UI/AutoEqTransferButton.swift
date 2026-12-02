@@ -102,10 +102,15 @@ struct AutoEqTransferButton: View {
                             preampDB: Double(settings.inputTrimDB))
     }
 
+    /// AutoEq text has no way to say "only between these frequencies".
+    private var rangeNote: String {
+        settings.eq.range.isActive ? " The range's fade is not in the file." : ""
+    }
+
     private func exportToClipboard() {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(exportText, forType: .string)
-        onMessage("Copied the curve as AutoEq text.")
+        onMessage("Copied the curve as AutoEq text." + rangeNote)
     }
 
     private func exportToFile() {
@@ -115,7 +120,7 @@ struct AutoEqTransferButton: View {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try exportText.write(to: url, atomically: true, encoding: .utf8)
-            onMessage("Saved.")
+            onMessage("Saved." + rangeNote)
         } catch {
             onMessage(error.localizedDescription)
         }
