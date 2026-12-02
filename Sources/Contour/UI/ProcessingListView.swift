@@ -132,7 +132,7 @@ struct ProcessingListView: View {
         .background(dropTarget == item.id
                     ? Aurora.blue.opacity(0.25)
                     : Color.primary.opacity(0.04),
-                    in: RoundedRectangle(cornerRadius: 4))
+                    in: RoundedRectangle(cornerRadius: 4, style: .continuous))
         .contentShape(Rectangle())
         // Order is the signal path, so dragging a row is the direct way to say
         // "run this before that" — including moving a plugin above or below the

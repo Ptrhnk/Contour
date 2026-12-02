@@ -252,7 +252,7 @@ struct EQWindowView: View {
                                             index, isEnabled: item.isEnabled,
                                             isSelected: index == selectedBand,
                                             colored: colorBands),
-                                        in: RoundedRectangle(cornerRadius: 5))
+                                        in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                             .foregroundStyle(item.isEnabled ? .primary : .secondary)
                     }
                     .buttonStyle(.plain)

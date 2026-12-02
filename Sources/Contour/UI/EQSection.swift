@@ -143,7 +143,7 @@ struct EQSection: View {
                                             index, isEnabled: item.isEnabled,
                                             isSelected: index == selectedBand,
                                             colored: colorBands),
-                                        in: RoundedRectangle(cornerRadius: 4))
+                                        in: RoundedRectangle(cornerRadius: 4, style: .continuous))
                             .foregroundStyle(item.isEnabled ? .primary : .secondary)
                     }
                     .buttonStyle(.plain)

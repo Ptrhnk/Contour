@@ -50,9 +50,9 @@ private struct AuroraToggleButton: View {
                 .padding(.horizontal, isSmall ? 7 : 9)
                 .frame(minHeight: isSmall ? 19 : 22)
                 .background(isOn ? onColor : Color.primary.opacity(0.16),
-                            in: RoundedRectangle(cornerRadius: 5))
+                            in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                 .foregroundStyle(isOn ? Aurora.ink(on: onColor) : Color.primary)
-                .contentShape(RoundedRectangle(cornerRadius: 5))
+                .contentShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
         }
         .buttonStyle(.plain)
         .opacity(isEnabled ? 1 : 0.5)
@@ -64,7 +64,7 @@ struct AuroraCheckboxToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button { configuration.isOn.toggle() } label: {
             HStack(spacing: 5) {
-                RoundedRectangle(cornerRadius: 3.5)
+                RoundedRectangle(cornerRadius: 3.5, style: .continuous)
                     .fill(configuration.isOn ? Aurora.blue : Color.primary.opacity(0.12))
                     .overlay {
                         if configuration.isOn {
@@ -72,7 +72,7 @@ struct AuroraCheckboxToggleStyle: ToggleStyle {
                                 .font(.system(size: 9, weight: .bold))
                                 .foregroundStyle(Aurora.ink(on: Aurora.blue))
                         } else {
-                            RoundedRectangle(cornerRadius: 3.5)
+                            RoundedRectangle(cornerRadius: 3.5, style: .continuous)
                                 .strokeBorder(Color.primary.opacity(0.3), lineWidth: 1)
                         }
                     }

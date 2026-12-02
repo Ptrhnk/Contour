@@ -18,7 +18,7 @@ struct PowerToggle: View {
                 .font(.system(size: diameter * 0.6, weight: .semibold))
                 .frame(width: diameter, height: diameter)
                 .background(isOn ? tint : Color.primary.opacity(0.08),
-                            in: RoundedRectangle(cornerRadius: diameter * 0.25))
+                            in: RoundedRectangle(cornerRadius: diameter * 0.25, style: .continuous))
                 .foregroundStyle(isOn ? Aurora.ink(on: tint) : Color.secondary)
                 .contentShape(Rectangle())
         }

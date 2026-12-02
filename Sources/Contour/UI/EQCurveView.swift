@@ -138,7 +138,7 @@ struct EQCurveView: View {
                     }
                 })
         }
-        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 6))
+        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
         .onAppear { model.rebuild(settings, sampleRate: sampleRate) }
         .onChange(of: settings) { model.rebuild(settings, sampleRate: sampleRate) }
         .onChange(of: sampleRate) { model.rebuild(settings, sampleRate: sampleRate) }
@@ -317,7 +317,7 @@ struct EQCurveView: View {
             let gripX = min(max(x, 3), width - 3)
             let grip = Path(roundedRect: CGRect(x: gripX - 3, y: height / 2 - 8,
                                                 width: 6, height: 16),
-                            cornerRadius: 3)
+                            cornerRadius: 3, style: .continuous)
             context.fill(grip, with: .color(.primary.opacity(isDragging ? 0.8 : 0.55)))
 
             if isDragging {

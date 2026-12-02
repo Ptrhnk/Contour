@@ -218,7 +218,7 @@ private struct AutoEqResultRow: View {
             .padding(.vertical, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(isHovered ? Color.primary.opacity(0.08) : .clear,
-                        in: RoundedRectangle(cornerRadius: 4))
+                        in: RoundedRectangle(cornerRadius: 4, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -451,8 +451,8 @@ private struct Notice<Action: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(8)
-        .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(tint.opacity(0.35)))
+        .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(tint.opacity(0.35)))
     }
 }
 

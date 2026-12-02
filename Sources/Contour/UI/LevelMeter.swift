@@ -39,7 +39,7 @@ struct LevelMeter: View {
                       row: Int) {
         let y = CGFloat(row) * (barHeight + spacing)
         let track = CGRect(x: 0, y: y, width: size.width, height: barHeight)
-        context.fill(Path(roundedRect: track, cornerRadius: barHeight / 2),
+        context.fill(Path(roundedRect: track, cornerRadius: barHeight / 2, style: .continuous),
                      with: .color(.primary.opacity(0.08)))
 
         let level = fraction(meter.level)
@@ -47,7 +47,7 @@ struct LevelMeter: View {
             // The gradient spans the whole track and the bar only reveals it,
             // so a colour always means the same level whatever the bar's length.
             let filled = CGRect(x: 0, y: y, width: size.width * level, height: barHeight)
-            context.fill(Path(roundedRect: filled, cornerRadius: barHeight / 2),
+            context.fill(Path(roundedRect: filled, cornerRadius: barHeight / 2, style: .continuous),
                          with: .linearGradient(gradient,
                                                startPoint: .zero,
                                                endPoint: CGPoint(x: size.width, y: 0)))

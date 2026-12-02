@@ -157,7 +157,7 @@ struct FilterTypePicker: View {
                 .background(candidate == type
                             ? tint.opacity(0.3)
                             : Color.primary.opacity(0.06),
-                            in: RoundedRectangle(cornerRadius: 4))
+                            in: RoundedRectangle(cornerRadius: 4, style: .continuous))
                 .foregroundStyle(candidate == type ? .primary : .secondary)
         }
         .buttonStyle(.plain)
