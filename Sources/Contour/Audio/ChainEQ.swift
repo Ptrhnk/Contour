@@ -75,10 +75,14 @@ final class ChainEQ: @unchecked Sendable {
 
     let kernel: EQKernel
     let publisher: CoefficientPublisher
+    /// Confines the EQ to its range. Idle, and free, while the range is off.
+    let splitter: RangeSplitter
+    let rangePublisher = CoefficientPublisher(sections: RangeCrossover.sectionCount, channels: 2)
     /// Plugins around this EQ. Swapped atomically when the set changes.
     let graphs = ProcessingGraphPublisher()
     /// Touched only by the realtime thread.
     private var lastGeneration: UInt32 = 0
+    private var lastRangeGeneration: UInt32 = 0
 
     init(maximumFrames: Int, sampleRate: Double) {
         kernel = EQKernel(sections: EQBand.count,
@@ -86,6 +90,7 @@ final class ChainEQ: @unchecked Sendable {
                           maximumFrames: maximumFrames,
                           sampleRate: sampleRate)
         publisher = CoefficientPublisher(sections: EQBand.count, channels: 2)
+        splitter = RangeSplitter(maximumFrames: maximumFrames)
     }
 
     /// UI thread.
@@ -101,11 +106,17 @@ final class ChainEQ: @unchecked Sendable {
             coefficients = Array(repeating: .identity, count: EQBand.count)
         }
         publisher.publish(coefficients)
+        // A disabled EQ is passthrough, so there is nothing to confine.
+        rangePublisher.publish(RangeCrossover.sections(
+            for: settings.isEnabled ? settings.range : .full,
+            sampleRate: sampleRate))
     }
 
     func reset() {
         kernel.reset()
         lastGeneration = 0
+        splitter.reset()
+        lastRangeGeneration = 0
     }
 
     /// Realtime thread. No allocation, no locks.
@@ -130,7 +141,16 @@ final class ChainEQ: @unchecked Sendable {
             lastGeneration = generation
             kernel.setTargets(raw: publisher.pointer(for: generation))
         }
+        let rangeGeneration = rangePublisher.generation
+        if rangeGeneration != lastRangeGeneration {
+            lastRangeGeneration = rangeGeneration
+            splitter.setTargets(raw: rangePublisher.pointer(for: rangeGeneration))
+        }
+        let didSplit = splitter.split(left: left, right: right, frames: frames)
         kernel.process(left: left, right: right, frames: frames)
+        if didSplit {
+            splitter.merge(left: left, right: right, frames: frames)
+        }
 
         if let graph {
             for plugin in graph.after {
