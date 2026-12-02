@@ -178,6 +178,17 @@ public enum EQDesign {
                                   a2: 1 - alpha)
     }
 
+    static func allPass(w0: Double, q: Double) -> BiquadCoefficients {
+        let cosw = cos(w0)
+        let alpha = sin(w0) / (2 * q)
+        return BiquadCoefficients(b0: 1 - alpha,
+                                  b1: -2 * cosw,
+                                  b2: 1 + alpha,
+                                  a0: 1 + alpha,
+                                  a1: -2 * cosw,
+                                  a2: 1 - alpha)
+    }
+
     static func notch(w0: Double, q: Double) -> BiquadCoefficients {
         let cosw = cos(w0)
         let alpha = sin(w0) / (2 * q)
